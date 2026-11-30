@@ -86,6 +86,20 @@ export async function storedAt(ns: string, key: string): Promise<Date | null> {
   }
 }
 
+/** Stored size in bytes without reading the object (Blob head, file stat); null when missing. */
+export async function storedSize(ns: string, key: string): Promise<number | null> {
+  if (!validKey(ns, key)) return null;
+  try {
+    if (onBlob()) {
+      const { head } = await blob();
+      return (await head(blobName(ns, key))).size;
+    }
+    return (await stat(filePath(ns, key))).size;
+  } catch {
+    return null;
+  }
+}
+
 export const putJson = (ns: string, key: string, value: unknown) => putBytes(ns, key, JSON.stringify(value, null, 2));
 
 /** Parsed JSON, or null when missing, invalid or corrupt. */

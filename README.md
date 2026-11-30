@@ -216,7 +216,13 @@ Orrery (the owner's chat app) can call this site as an app: generate an STL from
 | `NEXT_PUBLIC_ORRERY_URL` | Orrery's URL; shows the "Part of Orrery / Open Orrery" strip (hidden when unset) |
 | `NEXT_PUBLIC_SITE_URL` | This site's production origin for the manifest; falls back to `SITE_URL`, `AUTH_URL`, `VERCEL_PROJECT_PRODUCTION_URL`, then `https://printpro3d.vercel.app` |
 
-Registration: deploy, then in Orrery open Settings > Apps and enter `https://<this site>/.well-known/orrery-app.json`. Review the preview (tools `generate_model`, which spends Meshy credit so Orrery asks before each run, and read-only `job_status`), approve, copy the secret Orrery shows once, set `ORRERY_APP_SECRET` (and `ORRERY_ISSUER=orrery`) on Vercel and redeploy.
+Registration: deploy, then in Orrery open Settings > Apps and enter `https://<this site>/.well-known/orrery-app.json`. Review the preview (tools `generate_model`, which spends Meshy credit so Orrery asks before each run, read-only `job_status` and read-only `quote_model`, a price estimate for a model you already made), approve, copy the secret Orrery shows once, set `ORRERY_APP_SECRET` (and `ORRERY_ISSUER=orrery`) on Vercel and redeploy.
+
+| Tool | Read-only | Does |
+| --- | --- | --- |
+| `generate_model` | no | Starts an STL job; spends one daily AI model |
+| `job_status` | yes | Job state; a finished job returns the STL with a `quote` deep link |
+| `quote_model` | yes | Estimate table (INR, placeholder rates) for the user's own STL, material and quantity; no quota, no order |
 
 - `POST /api/mcp`: minimal stateless MCP (JSON-RPC over HTTP). Each call needs an Orrery bearer token; `sub` is the user's email and the usual per-email daily quota (`AI_DAILY_PER_EMAIL`) is counted on it.
 - `GET /api/orrery/file?name=<stl>`: STL bytes, bearer token required, and only files made by that user's own jobs.
