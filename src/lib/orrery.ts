@@ -226,8 +226,8 @@ export async function handleRpc(msg: unknown, sub: string, deps: Deps): Promise<
         const q = quote(r.stats, material, qty);
         const money = (n: number) => Math.round(n * 100) / 100;
         const rows: unknown[][] = [[`${material} print`, qty, money(q.unitPrice), money(q.unitPrice * qty)], ['Setup fee', 1, SETUP_FEE, SETUP_FEE]];
-        const topUp = q.total - Math.round(SETUP_FEE + q.unitPrice * qty);
-        if (topUp > 0) rows.push([`Minimum order top-up (min ${MIN_ORDER})`, 1, topUp, topUp]);
+        const topUp = money(q.total - SETUP_FEE - money(q.unitPrice * qty));
+        if (Math.abs(topUp) > 0.005) rows.push([`Adjustment (rounding, minimum order ${MIN_ORDER})`, 1, topUp, topUp]);
         rows.push(['Total', '', '', q.total]);
         const table = { orrery: 1, type: 'table', title: `Estimate for ${file} (${CURRENCY})`, columns: ['Item', 'Qty', `Unit price (${CURRENCY})`, `Amount (${CURRENCY})`], rows };
         return reply(text(`Estimate: ${q.total} ${CURRENCY} for ${qty} x ${material}. Placeholder rates, not a final price. To order, open the quote page from the model3d result of job_status.`, table));

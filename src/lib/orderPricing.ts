@@ -63,18 +63,22 @@ const reviewLine = (line: Omit<SavedLine, 'stats' | 'quote' | 'total' | 'priceSt
   ({ ...line, stats: null, quote: null, total: null, priceStatus: 'review', reviewReason: reason });
 
 
-export async function priceModel(file: string, material: string, qty: number): Promise<SavedLine> {
-  if (file.endsWith('.stats.json') || !(await getBytes('uploads', file))) throw new Error('file not found');
-
-  // stats were computed at upload time; missing or invalid sidecar means manual quote
-  let stats: MeshStats | null = null;
+/** Mesh stats from the file's `.stats.json` sidecar, or null when it is missing or invalid. */
+export async function sidecarStats(file: string): Promise<MeshStats | null> {
   try {
     const s = await getJson<{ volumeCm3?: unknown; sizeMm?: Record<string, unknown> }>('uploads', `${file}.stats.json`);
     const ok = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
     if (s && ok(s.volumeCm3) && (s.volumeCm3 as number) > 0 && s.sizeMm && ok(s.sizeMm.x) && ok(s.sizeMm.y) && ok(s.sizeMm.z)) {
-      stats = { volumeCm3: s.volumeCm3 as number, sizeMm: { x: s.sizeMm.x as number, y: s.sizeMm.y as number, z: s.sizeMm.z as number } };
+      return { volumeCm3: s.volumeCm3 as number, sizeMm: { x: s.sizeMm.x as number, y: s.sizeMm.y as number, z: s.sizeMm.z as number } };
     }
   } catch {}
+  return null;
+}
+
+export async function priceModel(file: string, material: string, qty: number): Promise<SavedLine> {
+  if (file.endsWith('.stats.json') || !(await getBytes('uploads', file))) throw new Error('file not found');
+
+  const stats = await sidecarStats(file); // computed at upload time; missing or invalid sidecar means manual quote
 
   let q: ReturnType<typeof quote> | null = null;
   if (stats) {

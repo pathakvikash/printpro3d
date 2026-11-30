@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto';
 import { TOOLS, acceptHandoff, bearerSub, handleRpc, manifest, manifestResponse, orreryConfig, safeNext, validFileName, verifyJwt, type Deps } from './orrery.ts';
 import { startJob } from './aiGenerate.ts';
 import { FILL_FACTOR, quote } from './quote.ts';
+import { meshStatsFor } from './orreryServer.ts';
 
 const SECRET = 's3cret-for-tests';
 const env = { ORRERY_APP_SECRET: SECRET };
@@ -193,4 +194,46 @@ test('mcp: quote_model refuses another user\'s file and bad inputs', async () =>
     assert.equal(r.isError, true, JSON.stringify(bad));
     assert.equal(r.structuredContent, undefined);
   }
+});
+
+test('mcp: quote_model amounts add up to the total, with a minimum-order top-up and with plain rounding', async () => {
+  const sum = async (volumeCm3: number, qty: number) => {
+    const d: Deps = { ...deps([]), meshStats: async () => ({ ok: true, stats: { volumeCm3, sizeMm: { x: 10, y: 10, z: 10 } } }) };
+    const r = await handleRpc(rpc('tools/call', { name: 'quote_model', arguments: { file: 'f.stl', material: 'PETG', quantity: qty } }), 'u', d);
+    const rows = (r.body as { result: { structuredContent: { rows: unknown[][] } } }).result.structuredContent.rows;
+    const total = rows.at(-1)![3] as number;
+    const parts = rows.slice(0, -1).reduce((a, x) => a + (x[3] as number), 0);
+    assert.ok(Math.abs(parts - total) < 0.005, `${parts} vs ${total}`);
+    return rows.length;
+  };
+  assert.equal(await sum(0.5, 1), 4); // tiny part: minimum order top-up row
+  await sum(7.3, 3); // fractional amounts: rounding row keeps the sum exact
+});
+
+const meshDeps = (log: string[], over: Partial<Parameters<typeof meshStatsFor>[1]> = {}) => ({
+  owns: async () => { log.push('owns'); return true; },
+  sidecar: async () => { log.push('sidecar'); return null; },
+  size: async () => { log.push('size'); return 100; },
+  bytes: async () => { log.push('bytes'); return Buffer.from('x'); },
+  save: async () => { log.push('save'); },
+  ...over,
+});
+test('meshStatsFor: ownership is checked before any storage read', async () => {
+  const log: string[] = [];
+  const r = await meshStatsFor({ sub: 'a@x.io', file: 'f.stl' }, meshDeps(log, { owns: async () => { log.push('owns'); return false; } }));
+  assert.equal(r.ok, false);
+  assert.deepEqual(log, ['owns']);
+});
+test('meshStatsFor: a sidecar hit never reads the STL', async () => {
+  const log: string[] = [];
+  const stats = { volumeCm3: 3, sizeMm: { x: 1, y: 2, z: 3 } };
+  const r = await meshStatsFor({ sub: 'a@x.io', file: 'f.stl' }, meshDeps(log, { sidecar: async () => { log.push('sidecar'); return stats; } }));
+  assert.deepEqual(r, { ok: true, stats });
+  assert.deepEqual(log, ['owns', 'sidecar']);
+});
+test('meshStatsFor: no sidecar and over 5 MB is refused without reading the bytes', async () => {
+  const log: string[] = [];
+  const r = await meshStatsFor({ sub: 'a@x.io', file: 'f.stl' }, meshDeps(log, { size: async () => { log.push('size'); return 5 * 1024 * 1024 + 1; } }));
+  assert.equal(r.ok, false);
+  assert.deepEqual(log, ['owns', 'sidecar', 'size']);
 });

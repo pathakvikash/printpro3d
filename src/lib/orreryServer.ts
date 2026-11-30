@@ -7,7 +7,8 @@ import { meshyEnabled } from './meshy.ts';
 import type { Deps } from './orrery.ts';
 import { jobMatches, ownedBy, type AccessDeps } from './fileAccess.ts';
 import { analyzeModel } from './analyzeModel.ts';
-import { getBytes } from './store.ts';
+import { getBytes, putJson, storedSize } from './store.ts';
+import { sidecarStats } from './orderPricing.ts';
 
 /** Log one JSON line per MCP call: who, which tool, how long. */
 export const logCall = (sub: string, tool: string, started: number) =>
@@ -44,13 +45,7 @@ export const realDeps: Deps = {
     lastProgress.delete(jobId);
     return { state: 'done', progress: 100, result: { orrery: 1, type: 'model3d', format: 'stl', file: p.file, title: job.prompt.slice(0, 60), link: 'quote', linkParams: { file: p.file } } };
   },
-  async meshStats({ sub, file }) {
-    // not yours looks the same as missing, like job_status; reads bytes only, no generation quota
-    const bytes = (await ownsFile(sub, file)) ? await getBytes('uploads', file) : null;
-    if (!bytes) return { ok: false, error: 'File not found.' };
-    const stats = analyzeModel(bytes, '.stl');
-    return stats ? { ok: true, stats } : { ok: false, error: 'This model cannot be priced automatically (open or unreadable mesh). Request a manual quote on the website.' };
-  },
+  meshStats: (a) => meshStatsFor(a),
 };
 
 /**
@@ -70,3 +65,29 @@ export async function preselectFile(q: { file?: string; job?: string }, email: s
 
 /** True when the verified identity `sub` owns `file` (owner record or the AI job's verified owner), same rule as /api/upload/[name]. */
 export const ownsFile = (sub: string, file: string, deps?: Pick<AccessDeps, 'owner' | 'jobOf'>): Promise<boolean> => ownedBy({ email: sub }, file, deps);
+
+const MAX_ANALYSE_BYTES = 5 * 1024 * 1024; // quote_model runs without approval and without a rate limit: never parse a big STL per call
+const MANUAL = 'This model cannot be priced automatically here. Request a manual quote on the website.';
+export const realMeshDeps = {
+  owns: ownsFile,
+  sidecar: sidecarStats,
+  size: (file: string) => storedSize('uploads', file),
+  bytes: (file: string) => getBytes('uploads', file),
+  save: (file: string, stats: unknown) => putJson('uploads', `${file}.stats.json`, stats),
+};
+
+/** Mesh stats for quote_model. Ownership first (someone else's file looks missing), then the upload-time sidecar, and only a small file without one is analysed (once: the sidecar is written). */
+export async function meshStatsFor({ sub, file }: { sub: string; file: string }, d = realMeshDeps): ReturnType<Deps['meshStats']> {
+  if (!(await d.owns(sub, file))) return { ok: false, error: 'File not found.' };
+  const cached = await d.sidecar(file);
+  if (cached) return { ok: true, stats: cached };
+  const size = await d.size(file);
+  if (size === null) return { ok: false, error: 'File not found.' };
+  if (size > MAX_ANALYSE_BYTES) return { ok: false, error: MANUAL };
+  const bytes = await d.bytes(file);
+  if (!bytes) return { ok: false, error: 'File not found.' };
+  const stats = analyzeModel(bytes, '.stl');
+  if (!stats) return { ok: false, error: MANUAL };
+  await d.save(file, stats).catch(() => {});
+  return { ok: true, stats };
+}
