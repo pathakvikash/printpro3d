@@ -1,6 +1,7 @@
 // Orrery app integration, pure parts: service-token verification, manifest, MCP tools, JSON-RPC dispatch, handoff single use.
 // Node crypto only, no dependencies. Contract: Orrery docs/design/apps-integration.md. Must stay erasable TypeScript with .ts imports (node --test).
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { CURRENCY, MATERIALS, MAX_QTY, MIN_ORDER, SETUP_FEE, fitsBed, quote, type MeshStats } from './quote.ts';
 
 type Env = Record<string, string | undefined>;
 export type Claims = { iss?: string; aud?: string | string[]; sub?: string; iat?: number; exp?: number; jti?: string; purpose?: string };
@@ -140,6 +141,22 @@ export const TOOLS = [
     inputSchema: { type: 'object', properties: { jobId: { type: 'string' } }, required: ['jobId'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
+  {
+    name: 'quote_model',
+    title: 'Quote a model',
+    description: `Price an STL the user already made (a generated model's file name): material and quantity in, an estimate table out. Placeholder rates, so an estimate. Spends no AI quota and places no order; the quote page link is on the model3d result of job_status.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file: { type: 'string', description: 'STL file name from a finished job_status result.' },
+        material: { type: 'string', enum: Object.keys(MATERIALS), description: 'Print material.' },
+        quantity: { type: 'integer', minimum: 1, maximum: MAX_QTY, description: `Number of copies, 1 to ${MAX_QTY}.` },
+      },
+      required: ['file', 'material', 'quantity'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
 ] as const;
 
 export type Status = { state: 'queued' | 'running' | 'done' | 'failed'; progress?: number; result?: Record<string, unknown>; error?: string };
@@ -148,6 +165,8 @@ export type Deps = {
   generate: (a: { sub: string; prompt: string }) => Promise<{ ok: true; jobId: string } | { ok: false; error: string }>;
   /** Status of a job owned by this email, or null when it is unknown or someone else's. */
   status: (a: { sub: string; jobId: string }) => Promise<Status | null>;
+  /** Mesh facts of an STL this email owns (not found and not yours look the same), or why it cannot be priced. */
+  meshStats: (a: { sub: string; file: string }) => Promise<{ ok: true; stats: MeshStats } | { ok: false; error: string }>;
 };
 
 type Rpc = { jsonrpc?: string; id?: unknown; method?: string; params?: Record<string, unknown> };
@@ -195,6 +214,23 @@ export async function handleRpc(msg: unknown, sub: string, deps: Deps): Promise<
         // unknown or foreign job: a normal result, so Orrery's card shows "failed" instead of retrying a 502
         if (!s) return reply(text('Job not found.', { state: 'failed', error: 'Job not found' }));
         return reply(text(`Job is ${s.state}${s.progress !== undefined ? ` (${s.progress}%)` : ''}.`, s));
+      }
+      if (name === 'quote_model') {
+        const { file, material, quantity: qty } = args;
+        if (typeof file !== 'string' || !validFileName(file)) return reply(text('file must be an STL file name from job_status.', undefined, true));
+        if (typeof material !== 'string' || !Object.hasOwn(MATERIALS, material)) return reply(text(`material must be one of ${Object.keys(MATERIALS).join(', ')}.`, undefined, true));
+        if (typeof qty !== 'number' || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) return reply(text(`quantity must be a whole number from 1 to ${MAX_QTY}.`, undefined, true));
+        const r = await deps.meshStats({ sub, file });
+        if (!r.ok) return reply(text(r.error, undefined, true));
+        if (!fitsBed(r.stats.sizeMm)) return reply(text('This model is larger than the print bed. Request a manual quote on the website.', undefined, true));
+        const q = quote(r.stats, material, qty);
+        const money = (n: number) => Math.round(n * 100) / 100;
+        const rows: unknown[][] = [[`${material} print`, qty, money(q.unitPrice), money(q.unitPrice * qty)], ['Setup fee', 1, SETUP_FEE, SETUP_FEE]];
+        const topUp = q.total - Math.round(SETUP_FEE + q.unitPrice * qty);
+        if (topUp > 0) rows.push([`Minimum order top-up (min ${MIN_ORDER})`, 1, topUp, topUp]);
+        rows.push(['Total', '', '', q.total]);
+        const table = { orrery: 1, type: 'table', title: `Estimate for ${file} (${CURRENCY})`, columns: ['Item', 'Qty', `Unit price (${CURRENCY})`, `Amount (${CURRENCY})`], rows };
+        return reply(text(`Estimate: ${q.total} ${CURRENCY} for ${qty} x ${material}. Placeholder rates, not a final price. To order, open the quote page from the model3d result of job_status.`, table));
       }
       return rpcErr(m.id, -32602, 'Unknown tool');
     }

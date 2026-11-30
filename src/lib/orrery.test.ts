@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { TOOLS, acceptHandoff, bearerSub, handleRpc, manifest, manifestResponse, orreryConfig, safeNext, validFileName, verifyJwt, type Deps } from './orrery.ts';
 import { startJob } from './aiGenerate.ts';
+import { FILL_FACTOR, quote } from './quote.ts';
 
 const SECRET = 's3cret-for-tests';
 const env = { ORRERY_APP_SECRET: SECRET };
@@ -101,6 +102,7 @@ test('manifest: contract shape, actions permission, origin from env', () => {
 const deps = (calls: unknown[]): Deps => ({
   generate: async (a) => { calls.push(a); return { ok: true, jobId: 'job-1' }; },
   status: async () => ({ state: 'done', progress: 100, result: { orrery: 1, type: 'model3d', format: 'stl', file: 'f.stl' } }),
+  meshStats: async ({ sub, file }) => (sub === 'owner@x.io' && file === 'f.stl' ? { ok: true, stats: { volumeCm3: 10, sizeMm: { x: 20, y: 20, z: 20 } } } : { ok: false, error: 'File not found.' }),
 });
 const rpc = (method: string, params?: unknown, id: unknown = 1) => ({ jsonrpc: '2.0', id, method, params });
 
@@ -108,7 +110,7 @@ test('mcp: tools/list annotations (generate not read-only, job_status read-only)
   const r = await handleRpc(rpc('tools/list'), 'u@x.io', deps([]));
   const tools = (r.body as { result: { tools: typeof TOOLS } }).result.tools;
   const by = Object.fromEntries(tools.map((t) => [t.name, t.annotations.readOnlyHint]));
-  assert.deepEqual(by, { generate_model: false, job_status: true });
+  assert.deepEqual(by, { generate_model: false, job_status: true, quote_model: true });
 });
 test('mcp: initialize, ping, notification 202, unknown method, bad request', async () => {
   const init = await handleRpc(rpc('initialize', { protocolVersion: '2025-06-18' }), 'u', deps([]));
@@ -158,4 +160,37 @@ test('manifest is served before ORRERY_APP_SECRET is set, so Orrery can register
   assert.equal(m.id, 'pp-staging');
   assert.equal(m.auth, 'orrery-jwt');
   assert.equal(m.mcp.url, 'https://p.example.com/api/mcp');
+});
+
+test('mcp: quote_model prices with quote.ts, as an estimate table, and never touches generate (no quota)', async () => {
+  const calls: unknown[] = [];
+  const call = (args: unknown, sub = 'owner@x.io') => handleRpc(rpc('tools/call', { name: 'quote_model', arguments: args }), sub, deps(calls));
+  const r = await call({ file: 'f.stl', material: 'PLA', quantity: 2 });
+  const res = (r.body as { result: { isError?: boolean; structuredContent: { type: string; title: string; rows: unknown[][] } } }).result;
+  const grams = 10 * 1.24 * FILL_FACTOR;
+  assert.equal(res.isError, undefined);
+  assert.equal(res.structuredContent.type, 'table');
+  assert.match(res.structuredContent.title, /Estimate/);
+  assert.deepEqual(res.structuredContent.rows.at(-1), ['Total', '', '', quote({ volumeCm3: 10, sizeMm: { x: 20, y: 20, z: 20 } }, 'PLA', 2).total]);
+  assert.equal(res.structuredContent.rows[0][2], Math.round(grams * 6 * 100) / 100);
+  assert.deepEqual(calls, []); // generate_model's dep was not called
+});
+test('mcp: quote_model refuses another user\'s file and bad inputs', async () => {
+  const call = async (args: unknown, sub = 'owner@x.io') => ((await handleRpc(rpc('tools/call', { name: 'quote_model', arguments: args }), sub, deps([]))).body as { result: { isError?: boolean; structuredContent?: unknown } }).result;
+  assert.equal((await call({ file: 'f.stl', material: 'PLA', quantity: 1 }, 'other@x.io')).isError, true);
+  for (const bad of [
+    { file: '../f.stl', material: 'PLA', quantity: 1 },
+    { file: 'f.obj', material: 'PLA', quantity: 1 },
+    { file: 'f.stl', material: 'GOLD', quantity: 1 },
+    { file: 'f.stl', material: '__proto__', quantity: 1 },
+    { file: 'f.stl', material: 'PLA', quantity: 0 },
+    { file: 'f.stl', material: 'PLA', quantity: 1.5 },
+    { file: 'f.stl', material: 'PLA', quantity: '2' },
+    { file: 'f.stl', material: 'PLA', quantity: 101 },
+    {},
+  ]) {
+    const r = await call(bad);
+    assert.equal(r.isError, true, JSON.stringify(bad));
+    assert.equal(r.structuredContent, undefined);
+  }
 });

@@ -6,6 +6,8 @@ import { pollJob } from './aiPoll.ts';
 import { meshyEnabled } from './meshy.ts';
 import type { Deps } from './orrery.ts';
 import { jobMatches, ownedBy, type AccessDeps } from './fileAccess.ts';
+import { analyzeModel } from './analyzeModel.ts';
+import { getBytes } from './store.ts';
 
 /** Log one JSON line per MCP call: who, which tool, how long. */
 export const logCall = (sub: string, tool: string, started: number) =>
@@ -40,7 +42,14 @@ export const realDeps: Deps = {
       return { state: progress ? 'running' : 'queued', progress };
     }
     lastProgress.delete(jobId);
-    return { state: 'done', progress: 100, result: { orrery: 1, type: 'model3d', format: 'stl', file: p.file, title: job.prompt.slice(0, 60) } };
+    return { state: 'done', progress: 100, result: { orrery: 1, type: 'model3d', format: 'stl', file: p.file, title: job.prompt.slice(0, 60), link: 'quote', linkParams: { file: p.file } } };
+  },
+  async meshStats({ sub, file }) {
+    // not yours looks the same as missing, like job_status; reads bytes only, no generation quota
+    const bytes = (await ownsFile(sub, file)) ? await getBytes('uploads', file) : null;
+    if (!bytes) return { ok: false, error: 'File not found.' };
+    const stats = analyzeModel(bytes, '.stl');
+    return stats ? { ok: true, stats } : { ok: false, error: 'This model cannot be priced automatically (open or unreadable mesh). Request a manual quote on the website.' };
   },
 };
 
