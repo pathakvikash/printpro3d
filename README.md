@@ -206,17 +206,19 @@ The AI provider, model and base URL can also be chosen in `/admin` (saved in the
 
 ## Using Print Pro 3D from Orrery
 
-Orrery (the owner's chat app) can call this site as an app: generate an STL from a prompt, poll the job, open the quote page. The manifest is always served; `/api/mcp` and `/api/orrery/*` answer 503 until `ORRERY_APP_SECRET` is set.
+Orrery (the owner's chat app) can call this site as an app: generate an STL from a prompt, poll the job, open the quote page. By default, Orrery signs short-lived ES256 tokens and this app verifies them against Orrery's public JWKS; no shared secret is needed. Setting `ORRERY_APP_SECRET` to a non-empty value keeps the legacy HS256 `orrery-jwt` mode enabled.
 
 | Variable | Meaning |
 | --- | --- |
-| `ORRERY_APP_SECRET` | Shared HS256 secret, shown once by Orrery at registration |
+| `ORRERY_APP_SECRET` | Optional legacy HS256 secret; when set, enables `orrery-jwt` instead of JWKS auth |
 | `ORRERY_APP_ID` | App id, default `printpro3d` (token `aud`) |
-| `ORRERY_ISSUER` | Token `iss`, default `orrery` |
+| `ORRERY_ISSUER` | Legacy HS256 token `iss`, default `orrery`; ignored in JWKS mode |
+| `ORRERY_URL` | Orrery origin used as token `iss`; defaults to `https://dev-chat-beta.vercel.app` |
+| `ORRERY_JWKS_URL` | Public signing-key URL; defaults to `${ORRERY_URL}/.well-known/jwks.json` |
 | `NEXT_PUBLIC_ORRERY_URL` | Orrery's URL; shows the "Part of Orrery / Open Orrery" strip (hidden when unset) |
 | `NEXT_PUBLIC_SITE_URL` | This site's production origin for the manifest; falls back to `SITE_URL`, `AUTH_URL`, `VERCEL_PROJECT_PRODUCTION_URL`, then `https://printpro3d.vercel.app` |
 
-Registration: deploy, then in Orrery open Settings > Apps and enter `https://<this site>/.well-known/orrery-app.json`. Review the preview (tools `generate_model`, which spends Meshy credit so Orrery asks before each run, read-only `job_status` and read-only `quote_model`, a price estimate for a model you already made), approve, copy the secret Orrery shows once, set `ORRERY_APP_SECRET` (and `ORRERY_ISSUER=orrery`) on Vercel and redeploy.
+To connect, open **Orrery Settings > Apps**, paste this app's URL (`https://<this site>/.well-known/orrery-app.json`), review the preview (tools `generate_model`, which spends Meshy credit so Orrery asks before each run, read-only `job_status` and read-only `quote_model`, a price estimate for a model you already made), and **Approve**. No shared secret or redeploy is needed.
 
 | Tool | Read-only | Does |
 | --- | --- | --- |

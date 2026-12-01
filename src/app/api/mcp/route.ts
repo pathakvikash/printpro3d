@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 // Minimal MCP streamable HTTP: stateless, JSON replies, POST only.
 export async function POST(request: Request) {
-  const who = bearerSub(request);
+  const who = await bearerSub(request);
   if (who instanceof Response) return who;
   let msg: unknown;
   try {

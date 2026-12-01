@@ -1,6 +1,6 @@
 // Orrery app integration, pure parts: service-token verification, manifest, MCP tools, JSON-RPC dispatch, handoff single use.
 // Node crypto only, no dependencies. Contract: Orrery docs/design/apps-integration.md. Must stay erasable TypeScript with .ts imports (node --test).
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, createPublicKey, timingSafeEqual, verify as cryptoVerify, type JsonWebKey as CryptoJsonWebKey } from 'node:crypto';
 import { CURRENCY, MATERIALS, MAX_QTY, MIN_ORDER, SETUP_FEE, fitsBed, quote, type MeshStats } from './quote.ts';
 
 type Env = Record<string, string | undefined>;
@@ -10,16 +10,28 @@ const SKEW = 30; // seconds of clock skew allowed
 const MAX_LIFE = 120; // service tokens: contract says 60 s, small margin
 const MAX_LIFE_SSO = 60 + SKEW; // handoff tokens: 60 s plus skew
 
-/** null while ORRERY_APP_SECRET is unset: the integration is off (503 on the API, 404 on the manifest). */
+const DEFAULT_ORRERY_URL = 'https://dev-chat-beta.vercel.app';
+
 export function orreryConfig(env: Env = process.env) {
   const secret = env.ORRERY_APP_SECRET?.trim();
-  if (!secret) return null;
-  return { secret, appId: env.ORRERY_APP_ID?.trim() || 'printpro3d', issuer: env.ORRERY_ISSUER?.trim() || 'orrery' };
+  const appId = env.ORRERY_APP_ID?.trim() || 'printpro3d';
+  if (secret) return { mode: 'hs256' as const, secret, appId, issuer: env.ORRERY_ISSUER?.trim() || 'orrery' };
+  const orreryUrl = env.ORRERY_URL?.trim() || DEFAULT_ORRERY_URL;
+  let issuer: string | null = null;
+  try {
+    issuer = new URL(orreryUrl).origin;
+  } catch {
+    // An invalid URL makes verification fail closed below.
+  }
+  const jwksUrl = env.ORRERY_JWKS_URL?.trim() || `${orreryUrl.replace(/\/+$/, '')}/.well-known/jwks.json`;
+  return { mode: 'jwks' as const, appId, orreryUrl, issuer, jwksUrl };
 }
 export type OrreryConfig = NonNullable<ReturnType<typeof orreryConfig>>;
+type Hs256Config = Extract<OrreryConfig, { mode: 'hs256' }>;
+type JwksConfig = Extract<OrreryConfig, { mode: 'jwks' }>;
 
 /** HS256 JWT check: signature (constant time), alg, iss, aud, iat/exp with skew, purpose. Returns the claims or null. */
-export function verifyJwt(token: string, cfg: OrreryConfig, purpose?: 'sso', nowMs = Date.now()): Claims | null {
+export function verifyJwt(token: string, cfg: Hs256Config, purpose?: 'sso', nowMs = Date.now()): Claims | null {
   const parts = token.split('.');
   if (parts.length !== 3 || parts.some((p) => !/^[A-Za-z0-9_-]+$/.test(p))) return null;
   let header: { alg?: unknown };
@@ -44,15 +56,116 @@ export function verifyJwt(token: string, cfg: OrreryConfig, purpose?: 'sso', now
   return { ...c, sub: c.sub.trim().toLowerCase() };
 }
 
+type Jwk = CryptoJsonWebKey & { kid?: string };
+type JwksFetcher = (url: string) => Promise<Response>;
+type CachedJwks = { keys: Jwk[]; fetchedAt: number; lastRefreshAt: number };
+const jwksCache = new Map<string, CachedJwks>();
+const jwksFetches = new Map<string, Promise<CachedJwks>>();
+const JWKS_TTL = 10 * 60_000;
+const JWKS_REFRESH_INTERVAL = 60_000;
+
+async function fetchJwks(url: string, nowMs: number, fetcher: JwksFetcher): Promise<CachedJwks> {
+  const inFlight = jwksFetches.get(url);
+  if (inFlight) return inFlight;
+  const pending = (async () => {
+    const response = await fetcher(url);
+    if (!response.ok) throw new Error(`JWKS request failed with status ${response.status}`);
+    const body: unknown = await response.json();
+    if (!body || typeof body !== 'object' || !Array.isArray((body as { keys?: unknown }).keys)) {
+      throw new Error('Invalid JWKS response');
+    }
+    const entry = { keys: (body as { keys: Jwk[] }).keys, fetchedAt: nowMs, lastRefreshAt: nowMs };
+    jwksCache.set(url, entry);
+    return entry;
+  })().finally(() => {
+    if (jwksFetches.get(url) === pending) jwksFetches.delete(url);
+  });
+  jwksFetches.set(url, pending);
+  return pending;
+}
+
+async function jwksFor(url: string, nowMs: number, fetcher: JwksFetcher, refreshUnknownKid = false): Promise<CachedJwks> {
+  const cached = jwksCache.get(url);
+  if (!cached || nowMs - cached.fetchedAt >= JWKS_TTL) return fetchJwks(url, nowMs, fetcher);
+  if (refreshUnknownKid) {
+    const inFlight = jwksFetches.get(url);
+    if (inFlight) return inFlight;
+    if (nowMs - cached.lastRefreshAt >= JWKS_REFRESH_INTERVAL) {
+      jwksCache.set(url, { ...cached, lastRefreshAt: nowMs });
+      return fetchJwks(url, nowMs, fetcher);
+    }
+  }
+  return cached;
+}
+
+/** ES256 JWT check against Orrery's cached public JWKS. Returns claims or null on any verification error. */
+export async function verifyJwksJwt(
+  token: string,
+  cfg: JwksConfig,
+  purpose?: 'sso',
+  nowMs = Date.now(),
+  fetcher: JwksFetcher = (url) => fetch(url, { cache: 'no-store' }),
+): Promise<Claims | null> {
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts.some((p) => !/^[A-Za-z0-9_-]+$/.test(p))) return null;
+  let header: { alg?: unknown; kid?: unknown };
+  let c: Claims;
+  try {
+    header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    c = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+  if (!header || typeof header !== 'object' || header.alg !== 'ES256' || typeof header.kid !== 'string' || !header.kid ||
+      !c || typeof c !== 'object' || Array.isArray(c) || !cfg.issuer) return null;
+  if (parts[2].length !== 86) return null; // 64-byte IEEE-P1363 signature, base64url encoded
+  let signature: Buffer;
+  try {
+    signature = Buffer.from(parts[2], 'base64url');
+  } catch {
+    return null;
+  }
+  if (signature.length !== 64) return null;
+
+  try {
+    let set = await jwksFor(cfg.jwksUrl, nowMs, fetcher);
+    let key = set.keys.find((candidate) => candidate.kid === header.kid);
+    if (!key && nowMs - set.lastRefreshAt >= JWKS_REFRESH_INTERVAL) {
+      set = await jwksFor(cfg.jwksUrl, nowMs, fetcher, true);
+      key = set.keys.find((candidate) => candidate.kid === header.kid);
+    }
+    if (!key || key.kty !== 'EC' || key.crv !== 'P-256' || typeof key.x !== 'string' ||
+        typeof key.y !== 'string' || Object.hasOwn(key, 'd')) return null;
+    const publicKey = createPublicKey({ key, format: 'jwk' });
+    if (!cryptoVerify('sha256', Buffer.from(`${parts[0]}.${parts[1]}`), { key: publicKey, dsaEncoding: 'ieee-p1363' }, signature)) return null;
+  } catch {
+    return null;
+  }
+
+  const now = Math.floor(nowMs / 1000);
+  if (c.iss !== cfg.issuer) return null;
+  if (!(c.aud === cfg.appId || (Array.isArray(c.aud) && c.aud.includes(cfg.appId)))) return null;
+  if (typeof c.exp !== 'number' || typeof c.iat !== 'number') return null;
+  if (c.exp + SKEW < now || c.iat - SKEW > now || c.exp - c.iat > (purpose === 'sso' ? MAX_LIFE_SSO : MAX_LIFE)) return null;
+  if (typeof c.sub !== 'string' || !c.sub.trim() || c.sub.length > 254) return null;
+  if (purpose === undefined ? Object.hasOwn(c, 'purpose') : c.purpose !== purpose) return null;
+  return { ...c, sub: c.sub.trim().toLowerCase() };
+}
+
+async function verifyToken(token: string, cfg: OrreryConfig, purpose?: 'sso', nowMs = Date.now(), fetcher?: JwksFetcher) {
+  return cfg.mode === 'hs256'
+    ? verifyJwt(token, cfg, purpose, nowMs)
+    : verifyJwksJwt(token, cfg, purpose, nowMs, fetcher);
+}
+
 const jsonErr = (error: string, status: number, extra?: HeadersInit) =>
   Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store', ...extra } });
 
-/** The verified user ({ sub }) from `Authorization: Bearer`, or the Response to return (503 off, 401 bad). */
-export function bearerSub(request: Request, env: Env = process.env, nowMs = Date.now()): { sub: string } | Response {
+/** The verified user ({ sub }) from `Authorization: Bearer`, or a 401 Response for a missing or invalid token. */
+export async function bearerSub(request: Request, env: Env = process.env, nowMs = Date.now(), fetcher?: JwksFetcher): Promise<{ sub: string } | Response> {
   const cfg = orreryConfig(env);
-  if (!cfg) return jsonErr('Orrery integration is not configured', 503);
   const m = /^Bearer ([A-Za-z0-9._-]+)$/.exec(request.headers.get('authorization') ?? '');
-  const claims = m ? verifyJwt(m[1], cfg, undefined, nowMs) : null;
+  const claims = m ? await verifyToken(m[1], cfg, undefined, nowMs, fetcher) : null;
   return claims?.sub ? { sub: claims.sub } : jsonErr('Unauthorized', 401, { 'WWW-Authenticate': 'Bearer' });
 }
 
@@ -70,9 +183,9 @@ export function consumeJti(jti: unknown, expSec: number, nowMs = Date.now(), see
 }
 
 /** Verifies a handoff token (purpose "sso") and burns its jti. Returns the verified lower-case email or null. */
-export function acceptHandoff(token: string, env: Env = process.env, nowMs = Date.now(), seen = usedJti): string | null {
+export async function acceptHandoff(token: string, env: Env = process.env, nowMs = Date.now(), seen = usedJti, fetcher?: JwksFetcher): Promise<string | null> {
   const cfg = orreryConfig(env);
-  const c = cfg ? verifyJwt(token, cfg, 'sso', nowMs) : null;
+  const c = await verifyToken(token, cfg, 'sso', nowMs, fetcher);
   if (!c?.sub || !c.sub.includes('@') || !consumeJti(c.jti, c.exp ?? 0, nowMs, seen)) return null;
   return c.sub;
 }
@@ -105,7 +218,7 @@ export function manifest(env: Env = process.env) {
     description: 'Turn a text prompt into a printable 3D model and order the print.',
     goodFor: 'Generate 3D models from a description, then order a print.',
     mcp: { url: `${base}/api/mcp` },
-    auth: 'orrery-jwt',
+    auth: orreryConfig(env).mode === 'hs256' ? 'orrery-jwt' : 'orrery-jwks',
     sso: { path: '/sso' },
     capabilities: ['job', 'model3d', 'link'],
     deepLinks: { quote: '/quote?file={file}', home: '/' },
@@ -113,8 +226,7 @@ export function manifest(env: Env = process.env) {
   };
 }
 
-/** GET /.well-known/orrery-app.json. Served even before ORRERY_APP_SECRET is set: Orrery reads the manifest to register the
- *  app and only then shows the secret (the MCP and file routes stay 503 until it is set). */
+/** GET /.well-known/orrery-app.json. Always served so Orrery can register the app before connecting. */
 export const manifestResponse = (env: Env = process.env) => Response.json(manifest(env), { headers: { 'Cache-Control': 'public, max-age=300' } });
 
 // ---- MCP tools ----

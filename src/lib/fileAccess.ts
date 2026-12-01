@@ -66,7 +66,7 @@ export type JobInfo = { email: string; owner?: Owner };
 export type AccessDeps = {
   admin: () => Promise<boolean>;
   user: () => Promise<{ sub: string; email: string } | null>;
-  bearer: (request: Request) => { sub: string } | Response | null;
+  bearer: (request: Request) => { sub: string } | Response | null | Promise<{ sub: string } | Response | null>;
   owner: (file: string) => Promise<Owner | null>;
   jobOf: (file: string) => Promise<JobInfo | null>; // the AI job that made `file`; scans the job list, so called last
   legacyPublic: (file: string) => Promise<boolean>; // grandfathered: ownerless and stored before the cutoff (only asked when there is no owner record)
@@ -104,7 +104,7 @@ export async function canRead(request: Request, file: string, deps: AccessDeps =
   if (!owner && (await deps.legacyPublic(file))) return true; // grandfathered, same as before owner records; never used by the Orrery routes
   const job = () => (file.toLowerCase().endsWith('.stl') ? deps.jobOf(file) : Promise.resolve(null));
   if (request.headers.get('authorization')) {
-    const b = deps.bearer(request);
+    const b = await deps.bearer(request);
     if (!b || b instanceof Response) return false;
     return ownedBy({ email: b.sub }, file, deps);
   }

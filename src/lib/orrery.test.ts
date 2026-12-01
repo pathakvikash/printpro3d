@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
+import { createHmac, generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import { TOOLS, acceptHandoff, bearerSub, handleRpc, manifest, manifestResponse, orreryConfig, safeNext, validFileName, verifyJwt, type Deps } from './orrery.ts';
 import { startJob } from './aiGenerate.ts';
 import { FILL_FACTOR, quote } from './quote.ts';
@@ -8,7 +8,8 @@ import { meshStatsFor } from './orreryServer.ts';
 
 const SECRET = 's3cret-for-tests';
 const env = { ORRERY_APP_SECRET: SECRET };
-const cfg = orreryConfig(env)!;
+const cfg = orreryConfig(env);
+if (cfg.mode !== 'hs256') throw new Error('test configuration must use HS256');
 const NOW = 1_800_000_000_000;
 const sec = NOW / 1000;
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -20,6 +21,22 @@ function sign(claims: Record<string, unknown>, o: { secret?: string; alg?: strin
   const sig = o.alg === 'none' ? '' : createHmac('sha256', o.secret ?? SECRET).update(body).digest('base64url');
   return `${body}.${sig}`;
 }
+
+const { privateKey: ecPrivate, publicKey: ecPublic } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const ecJwk = { ...ecPublic.export({ format: 'jwk' }), kid: `test-${crypto.randomUUID()}`, alg: 'ES256', use: 'sig' };
+const jwksEnv = (id = crypto.randomUUID()) => ({
+  ORRERY_URL: 'https://orrery.example/path',
+  ORRERY_JWKS_URL: `https://jwks-${id}.example/keys`,
+  ORRERY_APP_ID: 'printpro3d',
+});
+function signEs256(claims: Record<string, unknown> = {}, options: { alg?: string; kid?: string; key?: typeof ecPrivate } = {}) {
+  const c = { iss: 'https://orrery.example', aud: 'printpro3d', sub: 'User@Example.com', iat: sec, exp: sec + 60, jti: crypto.randomUUID(), ...claims };
+  const head = b64({ alg: options.alg ?? 'ES256', typ: 'JWT', kid: options.kid ?? ecJwk.kid });
+  const body = `${head}.${b64(c)}`;
+  const sig = options.alg === 'none' ? '' : cryptoSign('sha256', Buffer.from(body), { key: options.key ?? ecPrivate, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  return `${body}.${sig}`;
+}
+const jwksResponse = (keys: unknown[]) => async () => Response.json({ keys });
 
 test('jwt: a good token verifies and the sub is lower-cased', () => {
   assert.equal(verifyJwt(sign({}), cfg, undefined, NOW)?.sub, 'user@example.com');
@@ -59,21 +76,22 @@ test('mcp: job_status for an unknown job is a normal failed result, not isError'
   assert.ok(res.content[0].text.length > 0);
 });
 
-test('bearerSub: 503 when unset, 401 without or with a bad token, sub when good', async () => {
+test('bearerSub: jwks mode is enabled without a secret, and rejects missing or bad tokens', async () => {
   const req = (h?: string) => new Request('https://x.test/api/mcp', { headers: h ? { authorization: h } : {} });
-  assert.equal((bearerSub(req(), {}) as Response).status, 503);
-  assert.equal((bearerSub(req(), env, NOW) as Response).status, 401);
-  assert.equal((bearerSub(req('Bearer nope'), env, NOW) as Response).status, 401);
-  assert.deepEqual(bearerSub(req(`Bearer ${sign({})}`), env, NOW), { sub: 'user@example.com' });
+  const jwks = jwksEnv();
+  const fetcher = jwksResponse([ecJwk]);
+  assert.equal(((await bearerSub(req(), jwks, NOW, fetcher)) as Response).status, 401);
+  assert.equal(((await bearerSub(req('Bearer nope'), jwks, NOW, fetcher)) as Response).status, 401);
+  assert.deepEqual(await bearerSub(req(`Bearer ${signEs256()}`), jwks, NOW, fetcher), { sub: 'user@example.com' });
 });
 
-test('handoff: single use, then rejected; bad token rejected', () => {
+test('handoff: single use, then rejected; bad token rejected', async () => {
   const seen = new Map<string, number>();
   const t = sign({ purpose: 'sso', jti: 'abc' });
-  assert.equal(acceptHandoff(t, env, NOW, seen), 'user@example.com');
-  assert.equal(acceptHandoff(t, env, NOW, seen), null);
-  assert.equal(acceptHandoff(sign({ purpose: 'sso', jti: 'd' }, { secret: 'x' }), env, NOW, seen), null);
-  assert.equal(acceptHandoff(sign({ purpose: 'sso' }, { drop: ['jti'] }), env, NOW, seen), null);
+  assert.equal(await acceptHandoff(t, env, NOW, seen), 'user@example.com');
+  assert.equal(await acceptHandoff(t, env, NOW, seen), null);
+  assert.equal(await acceptHandoff(sign({ purpose: 'sso', jti: 'd' }, { secret: 'x' }), env, NOW, seen), null);
+  assert.equal(await acceptHandoff(sign({ purpose: 'sso' }, { drop: ['jti'] }), env, NOW, seen), null);
 });
 
 test('safeNext keeps same-origin paths only', () => {
@@ -96,7 +114,12 @@ test('manifest: contract shape, actions permission, origin from env', () => {
   assert.deepEqual(m.capabilities, ['job', 'model3d', 'link']);
   assert.deepEqual(m.deepLinks, { quote: '/quote?file={file}', home: '/' });
   assert.equal(m.permission, 'actions');
-  assert.equal(orreryConfig({}), null); // unset secret: MCP and file routes answer 503
+  const jwksConfig = orreryConfig({});
+  assert.equal(jwksConfig.mode, 'jwks');
+  if (jwksConfig.mode === 'jwks') {
+    assert.equal(jwksConfig.issuer, 'https://dev-chat-beta.vercel.app');
+    assert.equal(jwksConfig.jwksUrl, 'https://dev-chat-beta.vercel.app/.well-known/jwks.json');
+  }
   assert.equal(manifest({}).baseUrl, 'https://printpro3d.vercel.app');
 });
 
@@ -154,13 +177,108 @@ test('quota is keyed by the token sub: startJob counts usage for that email, and
   assert.equal(wrote.length, 1);
 });
 
-test('manifest is served before ORRERY_APP_SECRET is set, so Orrery can register the app and issue the secret', async () => {
+test('manifest is served before ORRERY_APP_SECRET is set and advertises the active auth mode', async () => {
   const r = manifestResponse({ SITE_URL: 'https://p.example.com', ORRERY_APP_ID: 'pp-staging' });
   assert.equal(r.status, 200);
   const m = await r.json();
   assert.equal(m.id, 'pp-staging');
-  assert.equal(m.auth, 'orrery-jwt');
+  assert.equal(m.auth, 'orrery-jwks');
+  assert.equal(manifest({ ORRERY_APP_SECRET: SECRET }).auth, 'orrery-jwt');
   assert.equal(m.mcp.url, 'https://p.example.com/api/mcp');
+});
+
+test('jwks: accepts a freshly signed ES256 service token and rejects invalid claims and keys', async () => {
+  const env = jwksEnv();
+  const fetcher = jwksResponse([ecJwk]);
+  const accept = (token: string) => bearerSub(new Request('https://app.example/api/mcp', { headers: { authorization: `Bearer ${token}` } }), env, NOW, fetcher);
+  assert.deepEqual(await accept(signEs256()), { sub: 'user@example.com' });
+  for (const token of [
+    signEs256({ aud: 'wrong-app' }),
+    signEs256({ iss: 'https://wrong.example' }),
+    signEs256({ iat: sec - 120, exp: sec - 60 }),
+    signEs256({}, { alg: 'none' }),
+    sign({}, { alg: 'HS256' }),
+    signEs256({}, { kid: 'unknown-kid' }),
+    signEs256({ purpose: 'sso' }),
+  ]) assert.equal(((await accept(token)) as Response).status, 401);
+
+  const privateJwk = { ...ecJwk, d: 'private-material' };
+  const privateKeyEnv = jwksEnv();
+  const privateKeyResult = await bearerSub(
+    new Request('https://app.example/api/mcp', { headers: { authorization: `Bearer ${signEs256()}` } }),
+    privateKeyEnv,
+    NOW,
+    jwksResponse([privateJwk]),
+  );
+  assert.equal((privateKeyResult as Response).status, 401);
+});
+
+test('jwks: verifies SSO purpose exactly and preserves single-use jti enforcement', async () => {
+  const env = jwksEnv();
+  const seen = new Map<string, number>();
+  const fetcher = jwksResponse([ecJwk]);
+  const token = signEs256({ purpose: 'sso', jti: 'es256-sso' });
+  assert.equal(await acceptHandoff(token, env, NOW, seen, fetcher), 'user@example.com');
+  assert.equal(await acceptHandoff(token, env, NOW, seen, fetcher), null);
+  assert.equal(await acceptHandoff(signEs256({ purpose: 'other', jti: 'es256-other' }), env, NOW, new Map(), fetcher), null);
+});
+
+test('jwks: caches keys, throttles unknown-kid refreshes, deduplicates fetches, and expires the cache', async () => {
+  const env = jwksEnv();
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const rotatedKey = { ...publicKey.export({ format: 'jwk' }), kid: `rotated-${crypto.randomUUID()}`, alg: 'ES256', use: 'sig' };
+  let fetches = 0;
+  const fetcher = async () => {
+    fetches += 1;
+    return Response.json({ keys: fetches === 1 ? [ecJwk] : [rotatedKey] });
+  };
+  const acceptAt = (token: string, now: number) => bearerSub(
+    new Request('https://app.example/api/mcp', { headers: { authorization: `Bearer ${token}` } }),
+    env,
+    now,
+    fetcher,
+  );
+  const rotatedToken = signEs256({}, { kid: rotatedKey.kid, key: privateKey });
+  assert.equal((await acceptAt(rotatedToken, NOW) as Response).status, 401);
+  assert.equal(fetches, 1);
+  const [a, b] = await Promise.all([acceptAt(rotatedToken, NOW + 61_000), acceptAt(rotatedToken, NOW + 61_000)]);
+  assert.deepEqual(a instanceof Response ? await a.json() : a, { sub: 'user@example.com' });
+  assert.deepEqual(b instanceof Response ? await b.json() : b, { sub: 'user@example.com' });
+  assert.equal(fetches, 2);
+  assert.deepEqual(await acceptAt(rotatedToken, NOW + 80_000), { sub: 'user@example.com' });
+  assert.equal(fetches, 2);
+  const afterTtl = NOW + 661_001;
+  const refreshedToken = signEs256({ iat: afterTtl / 1000, exp: afterTtl / 1000 + 60 }, { kid: rotatedKey.kid, key: privateKey });
+  assert.deepEqual(await acceptAt(refreshedToken, afterTtl), { sub: 'user@example.com' });
+  assert.equal(fetches, 3);
+});
+
+test('jwks: throttles repeated unknown-kid refresh attempts when the JWKS endpoint fails', async () => {
+  const env = jwksEnv();
+  let fetches = 0;
+  const fetcher = async () => {
+    fetches += 1;
+    return fetches === 1 ? Response.json({ keys: [ecJwk] }) : new Response(null, { status: 503 });
+  };
+  const token = signEs256({}, { kid: 'not-published' });
+  const acceptAt = (now: number) => bearerSub(
+    new Request('https://app.example/api/mcp', { headers: { authorization: `Bearer ${token}` } }),
+    env,
+    now,
+    fetcher,
+  );
+  assert.equal((await acceptAt(NOW) as Response).status, 401);
+  assert.equal(fetches, 1);
+  assert.equal((await acceptAt(NOW + 61_000) as Response).status, 401);
+  assert.equal(fetches, 2);
+  assert.equal((await acceptAt(NOW + 80_000) as Response).status, 401);
+  assert.equal(fetches, 2);
+});
+
+test('HS256 bearer verification remains unchanged when a non-empty secret is configured', async () => {
+  const request = new Request('https://app.example/api/mcp', { headers: { authorization: `Bearer ${sign({})}` } });
+  assert.deepEqual(await bearerSub(request, env, NOW), { sub: 'user@example.com' });
+  assert.equal(orreryConfig({ ORRERY_APP_SECRET: '   ' }).mode, 'jwks');
 });
 
 test('mcp: quote_model prices with quote.ts, as an estimate table, and never touches generate (no quota)', async () => {
