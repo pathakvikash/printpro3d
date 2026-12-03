@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 // STL bytes for Orrery's proxy: needs a valid Orrery bearer token and a file that one of this user's generation jobs made.
 export async function GET(request: Request) {
-  const who = bearerSub(request);
+  const who = await bearerSub(request);
   if (who instanceof Response) return who;
   const name = new URL(request.url).searchParams.get('name') ?? '';
   if (!validFileName(name)) return Response.json({ error: 'Bad file name' }, { status: 400 });
