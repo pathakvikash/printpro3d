@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { RoundedBox } from '@react-three/drei';
 import { boughtKind } from '@/lib/boughtKind';
+import { propMesh, propSpecOf } from '@/lib/propGeometry';
 import type { AssemblyPart } from '@/lib/assembly';
 
 const std = (color: string, metalness = 0, roughness = 0.6, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
@@ -14,7 +15,7 @@ const M = {
   pcb: std('#1f6b45', 0, 0.55), chip: std('#111111', 0.1, 0.5), gold: std('#d4af37', 0.9, 0.3),
   cell: std('#33363c', 0, 0.55), label: std('#f2c230', 0, 0.5), red: std('#d92d20'), black: std('#0b0b0c'),
   body: std('#17181b', 0.2, 0.5), lens: std('#202226', 0.8, 0.2),
-  other: std('#6b7280', 0, 0.8),
+  strap: std('#2b2d33', 0, 0.9), other: std('#6b7280', 0, 0.8),
   glass: new THREE.MeshPhysicalMaterial({ color: '#0d1a2b', roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03 }),
 };
 const CYL = 24;
@@ -36,19 +37,24 @@ function Motor({ d, h }: { d: number; h: number }) {
   );
 }
 
-function Prop({ sx, sy, sz }: { sx: number; sy: number; sz: number }) {
-  const bar = sx >= sy * 1.8; // a flat bar (heli rotor blades): two blades along x
-  const dia = bar ? sx : Math.max(sx, sy);
-  const n = bar ? 2 : dia <= 40 ? 4 : 3;
-  const len = dia / 2 - dia * 0.06, w = bar ? sy * 0.9 : dia * 0.13, t = Math.max(sz * 0.6, 0.4);
+// Twisted, tapered blades (src/lib/propGeometry.ts) on a hub sized to the motor bell; one geometry per diameter/blades/pitch/hand.
+function Prop({ part }: { part: Pick<AssemblyPart, 'size' | 'prop' | 'spin'> }) {
+  const { dia, blades, pitchIn, hubR, ccw, chord } = propSpecOf(part.size, part.prop, part.spin?.rpm);
+  const geo = useMemo(() => {
+    const m = propMesh({ dia, blades, pitchIn, hubR, ccw, chord });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
+    g.setIndex(new THREE.BufferAttribute(m.index, 1));
+    g.computeVertexNormals();
+    return g;
+  }, [dia, blades, pitchIn, hubR, ccw, chord]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const hubH = Math.min(Math.max(dia * 0.05, 1.2), 3), nut = Math.max(hubR * 0.3, 0.4);
   return (
     <group>
-      <mesh rotation={Y} material={M.bell}><cylinderGeometry args={[dia * 0.06, dia * 0.06, t * 3, 16]} /></mesh>
-      {Array.from({ length: n }, (_, i) => (
-        <group key={i} rotation={[0, 0, (i * 2 * Math.PI) / n]}>
-          <mesh position={[dia * 0.04 + len / 2, 0, 0]} rotation={[0.22, 0, 0]} material={M.blade}><boxGeometry args={[len, w, t]} /></mesh>
-        </group>
-      ))}
+      <mesh geometry={geo} material={M.blade} />
+      <mesh rotation={Y} position={[0, 0, -hubH * 0.2]} material={M.bell}><cylinderGeometry args={[hubR, hubR, hubH, 24]} /></mesh>
+      <mesh rotation={Y} position={[0, 0, hubH * 0.3 + nut * 0.4]} material={M.shaft}><cylinderGeometry args={[nut, nut, nut * 0.8, 6]} /></mesh>
     </group>
   );
 }
@@ -77,6 +83,9 @@ function Battery({ sx, sy, sz }: { sx: number; sy: number; sz: number }) {
     <group>
       <RoundedBox args={[sx, sy, sz]} radius={rad} smoothness={2} material={M.cell} />
       <mesh material={M.label}><boxGeometry args={[sx * 0.3, sy * 1.01, sz * 1.01]} /></mesh>
+      {[-0.28, 0.28].map((k, i) => ( // velcro strap bands wrapped round the pack
+        <mesh key={i} position={[sx * k, 0, 0]} material={M.strap}><boxGeometry args={[Math.max(sx * 0.06, 1.2), sy * 1.04, sz * 1.04]} /></mesh>
+      ))}
       {([[M.red, 0.2], [M.black, -0.2]] as const).map(([m, k], i) => (
         <mesh key={i} position={[sx / 2 + sx * 0.1, sy * k, 0]} rotation={X} material={m}><cylinderGeometry args={[lead, lead, sx * 0.2, 6]} /></mesh>
       ))}
@@ -96,14 +105,14 @@ function Camera({ sx, sy, sz }: { sx: number; sy: number; sz: number }) {
   );
 }
 
-export default function BoughtPart({ part }: { part: Pick<AssemblyPart, 'id' | 'label' | 'size' | 'shape'> }) {
+export default function BoughtPart({ part }: { part: Pick<AssemblyPart, 'id' | 'label' | 'size' | 'shape' | 'prop' | 'spin'> }) {
   const [sx, sy, sz] = part.size;
   const kind = boughtKind(part.label, part.id, part.shape);
   const cyl = part.shape === 'cylinder';
   const other = useMemo(() => (kind !== 'other' ? null : cyl ? new THREE.CylinderGeometry(sx / 2, sx / 2, sz, CYL) : new THREE.BoxGeometry(sx, sy, sz)), [kind, cyl, sx, sy, sz]);
   useEffect(() => () => other?.dispose(), [other]);
   if (kind === 'motor') return <Motor d={sx} h={sz} />;
-  if (kind === 'prop') return <Prop sx={sx} sy={sy} sz={sz} />;
+  if (kind === 'prop') return <Prop part={part} />;
   if (kind === 'board') return <Board sx={sx} sy={sy} sz={sz} />;
   if (kind === 'battery') return <Battery sx={sx} sy={sy} sz={sz} />;
   if (kind === 'camera') return <Camera sx={sx} sy={sy} sz={sz} />;

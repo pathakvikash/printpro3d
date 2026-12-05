@@ -48,6 +48,7 @@ const boughtPart = (id: string, label: string, size: V3, position: V3, explode: 
 // 160 mm (the template's largest) is the diagonal at which the camera mount fits between the two front prop guards.
 const FPV_FRAME = { diag: 160, t: 3, motor: '12' } as const; // 12 x 12 M2 matches the prop guard's motor holes
 const FPV_PROP = 76.2; // 3 inch propeller, mm
+const FPV_BELL = 18; // 1404 motor bell, mm
 const FPV_GUARD_H = 25; // tall enough for the prop disc to sit inside the ring
 
 const NOMINAL: Record<string, V3> = {
@@ -76,9 +77,9 @@ function fpvAssembly(sizes: Sizes = {}): AssemblyPart[] {
   for (const [i, [sx, sy]] of ([[1, 1], [-1, 1], [-1, -1], [1, -1]] as const).entries()) {
     const n = i + 1, x = sx * m, y = sy * m;
     list.push(
-      boughtPart(`motor${n}`, 'Motor', [17, 17, 18], [x, y, deck + 3 + 9], [sx * 40, sy * 40, 15], { shape: 'cylinder' }),
+      boughtPart(`motor${n}`, 'Motor', [FPV_BELL, FPV_BELL, 18], [x, y, deck + 3 + 9], [sx * 40, sy * 40, 15], { shape: 'cylinder' }),
       printed('prop-guard', `guard${n}`, 'Prop guard', pg, [x, y, deck + pg[2] / 2], [sx * 40, sy * 40, 0]),
-      boughtPart(`prop${n}`, 'Propeller', [FPV_PROP, 7, 1], [x, y, deck + 22], [sx * 40, sy * 40, 40], { spin: { axis: [0, 0, 1], rpm: i % 2 ? 90 : -90 } }),
+      boughtPart(`prop${n}`, 'Propeller', [FPV_PROP, FPV_PROP, 6], [x, y, deck + 22], [sx * 40, sy * 40, 40], { prop: { blades: 3, pitchIn: 3, hubMm: FPV_BELL }, spin: { axis: [0, 0, 1], rpm: i % 2 ? 90 : -90 } }),
     );
   }
   return list;
@@ -89,21 +90,22 @@ function fpvAssembly(sizes: Sizes = {}): AssemblyPart[] {
 function roverAssembly(sizes: Sizes = {}): AssemblyPart[] {
   const s = (id: string) => sizes[id] ?? (id === 'battery-tray' ? [81, 68, 25] as V3 : NOMINAL[id]); // the rover's tray is bigger than the drone's
   const [ch, mm, mw, sb, tr] = ['robot-chassis', 'motor-mount', 'motor-wheel', 'servo-bracket', 'battery-tray'].map(s);
-  const axle = mw[0] / 2, zb = axle + 13.25, top = zb + ch[2], mx = 58, my = 1 + mm[0] / 2 + 0.5, wy = my + mm[0] / 2 + mw[2] / 2; // zb/top: chassis underside/top, my: mount centre y (it points along y)
+  const TT_H = 18.5, cradleBase = mm[2] - 0.75 * 19.2; // the cradle's walls are base + 0.75 x channel depth (19.2) tall
+  const axle = mw[0] / 2, zb = axle + TT_H / 2 + cradleBase, top = zb + ch[2], mx = 58, my = 1 + mm[0] / 2 + 0.5, wy = my + mm[0] / 2 + mw[2] / 2; // zb/top: chassis underside/top, my: mount centre y (it points along y)
   const list: AssemblyPart[] = [
     printed('robot-chassis', 'chassis', 'Chassis', ch, [0, 0, zb + ch[2] / 2], [0, 0, 0]),
     printed('battery-tray', 'tray', 'Battery tray', tr, [0, 0, top + tr[2] / 2], [0, 0, 30]),
     boughtPart('pack', 'Battery pack', [77, 40, 22], [0, 0, top + 3 + 11], [0, 0, 55]),
     boughtPart('esp32', 'ESP32 board', [51, 28, 10], [0, 0, top + 3 + 22 + 5], [0, 0, 90]),
-    printed('servo-bracket', 'servo', 'Servo bracket', sb, [mx + mm[1] / 2 + sb[0] / 2, 0, top + sb[2] / 2], [50, 0, 25]),
-    boughtPart('sg90', 'Servo SG90', [23, 12.5, 22.5], [mx + mm[1] / 2 + sb[0] / 2, 0, top + 3 + 11.25], [50, 0, 60]),
+    printed('servo-bracket', 'servo', 'Servo bracket', sb, [ch[0] / 2 - 2 - sb[1] / 2, 0, top + sb[2] / 2], [50, 0, 25], { rotation: [0, 0, 90] }),
+    boughtPart('sg90', 'Servo SG90', [23, 12.5, 22.5], [ch[0] / 2 - 2 - sb[1] / 2 + 3.75, 0, top + 3 + 11.25], [50, 0, 60], { rotation: [0, 0, 90] }),
   ];
   let n = 0;
   for (const sx of [1, -1]) for (const sy of [1, -1]) {
     n++;
     list.push(
       printed('motor-mount', `mount${n}`, 'Motor mount', mm, [sx * mx, sy * my, zb - mm[2] / 2], [sx * 20, sy * 40, -20], { rotation: [180, 0, 90] }),
-      boughtPart(`motor${n}`, 'TT motor', [22.5, 50, 18.5], [sx * mx, sy * my, axle], [sx * 20, sy * 40, -50]),
+      boughtPart(`motor${n}`, 'TT motor', [44, 22.5, TT_H], [sx * mx, sy * my, axle], [sx * 20, sy * 40, -50]),
       printed('motor-wheel', `wheel${n}`, 'Wheel', mw, [sx * mx, sy * wy, axle], [sx * 20, sy * 90, 0], { rotation: [90, 0, 0], spin: { axis: [0, 0, 1], rpm: 40 } }),
     );
   }

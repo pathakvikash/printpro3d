@@ -13,6 +13,7 @@ import { printPlates } from '@/lib/assembly';
 import { partMesh } from '@/lib/partModels';
 import { partById } from '@/lib/parts';
 import { kitBlocked, kitById, kitLines, kitPartCount, type Kit, type KitItem } from '@/lib/kits';
+import type { CartLine } from '@/lib/cart';
 import { isKitKey, kitPartByKey, kitSettings, settingsSummary } from '@/lib/kits/adapt';
 import CreditLine from './KitCredit';
 import * as THREE from 'three';
@@ -33,6 +34,8 @@ import FlowStrip from '@/components/FlowStrip';
 import BoughtList from './BoughtList';
 import { AiAction, addBtn, AddLabel, BackToShop, CardActions, CardFrame, SpecRows, useAdded, useDebounced, useReduceMotion } from './ShopParts';
 import { SettingsPanel } from './FieldControl';
+import { ColorCaption, PartPanel, Sheet, Swatches, useIsPhone, type PartInfo } from './CustomizePanel';
+import { defaultColor, mainPartId, type PaletteKey } from '@/lib/palette';
 
 const KitThumb = dynamic(() => import('./assembly/KitThumb'), { ssr: false });
 const BlueprintPager = dynamic(() => import('./BlueprintSheet').then((m) => m.BlueprintPager), { ssr: false });
@@ -94,6 +97,7 @@ export function useParts(kit: Kit): Part[] {
 }
 
 // Assembly part id (digits stripped) -> its reference model in parts.ts, for the assembly drawing; others stay placeholders.
+const colorKey = (p: AssemblyPart) => (typeof p.geometry === 'string' ? p.geometry : p.id); // what a colour is stored under (same as AssemblyViewer's)
 const BOUGHT_MODEL: Record<string, string> = { battery: 'lipo-3s-4s', puck: 'gps-puck-25', camera: 'camera-19', motor: 'motor-1404', prop: 'prop-3in', esp32: 'board-esp32-devkit', sg90: 'servo-sg90' };
 
 // A kit's view-only finished product: one STL (never priced, not one of the kit's parts) in the shared viewer, or the source project's photos.
@@ -141,7 +145,8 @@ function FinishedPhotos({ photos, credit }: { photos: { src: string; alt: string
 
 // The finished build: the kit's assembly() posed in the shared viewer, once every part mesh is built (bounding boxes come from them).
 // partSheet: the selected part's own drawing (Inspect); it becomes a second page of the one blueprint pager, and picking a part jumps to it.
-export function FinishedBuild({ kit, parts, focusId, updating, partSheet }: { kit: Kit; parts: Part[]; focusId?: string | null; updating?: boolean; partSheet?: { title: string; svg: string; filename: string } | null }) {
+export type Custom = { selected: string | null; onSelect: (id: string | null) => void; colors: Record<string, PaletteKey>; onWholeKit: () => void; onAssembly: (parts: AssemblyPart[] | null) => void };
+export function FinishedBuild({ kit, parts, focusId, updating, partSheet, custom }: { kit: Kit; parts: Part[]; focusId?: string | null; updating?: boolean; partSheet?: { title: string; svg: string; filename: string } | null; custom?: Custom }) {
   const [page, setPage] = useState(0);
   const [view, setView] = useState<'finished' | 'plates'>('finished');
   // jump to the part's drawing only when the user picks a different part (not on the initial null -> first part, nor a Strict Mode re-run)
@@ -181,6 +186,8 @@ export function FinishedBuild({ kit, parts, focusId, updating, partSheet }: { ki
     return assemblyBlueprint(built.assembly, meshes, { name: kit.title, ref, plates: !!built.plates });
   }, [built, parts, kit]);
   useEffect(() => () => { if (built) Object.values(built.geometries).forEach((g) => g.dispose()); }, [built]);
+  const onAssembly = custom?.onAssembly;
+  useEffect(() => { onAssembly?.(built?.assembly ?? null); }, [built, onAssembly]);
   if (!kit.assembly) return null;
   const plates0 = kit.assemblyData === false;
   const sheets = [...(sheet ? [{ title: plates0 ? 'Print plate drawing' : 'Assembly drawing', svg: sheet, filename: `${plates0 ? 'print-plates' : 'assembly'}-${kit.id}` }] : []), ...(partSheet ? [partSheet] : [])];
@@ -197,7 +204,7 @@ export function FinishedBuild({ kit, parts, focusId, updating, partSheet }: { ki
           ))}
         </div>
       )}
-      {showFin ? (fin.model ? <FinishedModel url={fin.model} title={kit.title} /> : <FinishedPhotos photos={fin.photos!} credit={kit.credit} />) : built ? <div className="relative"><AssemblyViewer parts={built.assembly} geometries={built.geometries} focusId={focusId} plates={built.plates || undefined} />{updating && <p role="status" className="absolute left-3 top-3 rounded bg-black/60 px-2 py-1 text-xs text-white">Updating…</p>}</div> : <div role="status" aria-label={plates ? 'Laying out the print plates' : 'Building the finished model'} className="h-[360px] animate-pulse rounded-xl bg-gray-200 sm:h-[480px] dark:bg-gray-800" />}
+      {showFin ? (fin.model ? <FinishedModel url={fin.model} title={kit.title} /> : <FinishedPhotos photos={fin.photos!} credit={kit.credit} />) : built ? <div className="relative"><AssemblyViewer parts={built.assembly} geometries={built.geometries} focusId={focusId} plates={built.plates || undefined} {...(custom ? { selected: custom.selected, onSelect: custom.onSelect, colors: custom.colors, onWholeKit: custom.onWholeKit } : {})} />{updating && <p role="status" className="absolute left-3 top-3 rounded bg-black/60 px-2 py-1 text-xs text-white">Updating…</p>}</div> : <div role="status" aria-label={plates ? 'Laying out the print plates' : 'Building the finished model'} className="h-[360px] animate-pulse rounded-xl bg-gray-200 sm:h-[480px] dark:bg-gray-800" />}
       {showFin ? (
         <p className="text-sm text-gray-600 dark:text-gray-400">The finished product, for reference. Print plates shows what you get printed.</p>
       ) : plates ? (
@@ -281,7 +288,8 @@ export function VariantPicker({ kit, index, onPick }: { kit: Kit; index: number;
 
 function writeQuery(q: Record<string, string>) {
   const url = new URL(window.location.href);
-  url.search = new URLSearchParams(q).toString();
+  // merge into the current query: other params (utm, product, ...) stay; only the settings keys are rewritten by the caller
+  Object.entries(q).forEach(([k, v]) => url.searchParams.set(k, v));
   window.history.replaceState(window.history.state, '', url);
 }
 const queryText = (fields: Field[], cfg: Cfg, defaults: Cfg) => Object.fromEntries(fields.filter((f) => cfg[f.key] !== defaults[f.key]).map((f) => [f.key, String(cfg[f.key])]));
@@ -295,7 +303,7 @@ function cfgFromQuery(fields: Field[], defaults: Cfg): Cfg {
 }
 
 // A kit of several products (led-decor) lets the customer pick one; everything below follows the pick.
-export function KitDetail({ kit }: { kit: Kit }) {
+export function KitDetail({ kit, embedded }: { kit: Kit; embedded?: boolean /* inside a landing: title is an h2, no back link or step strip */ }) {
   const [vi, setVi] = useState(0);
   useEffect(() => { // shared link: ?product=clock
     const i = kit.variants?.findIndex((v) => v.id.split('/')[1] === new URLSearchParams(window.location.search).get('product')) ?? -1;
@@ -304,10 +312,10 @@ export function KitDetail({ kit }: { kit: Kit }) {
   const active = kit.variants?.[vi] ?? kit;
   const pick = (i: number) => { setVi(i); writeQuery({ product: kit.variants![i].id.split('/')[1] }); };
   const picker = kit.variants && <VariantPicker kit={kit} index={vi} onPick={pick} />;
-  return <KitDetailBody key={active.id} kit={active} top={kit} picker={picker} />;
+  return <KitDetailBody key={active.id} kit={active} top={kit} picker={picker} embedded={embedded} />;
 }
 
-function KitDetailBody({ kit: base, top, picker }: { kit: Kit; top: Kit; picker?: React.ReactNode }) {
+function KitDetailBody({ kit: base, top, picker, embedded }: { kit: Kit; top: Kit; picker?: React.ReactNode; embedded?: boolean }) {
   const { lines, add, toast } = useCart();
   const reduceMotion = useReduceMotion();
   const [added, setAdded] = useAdded();
@@ -336,13 +344,47 @@ function KitDetailBody({ kit: base, top, picker }: { kit: Kit; top: Kit; picker?
   const parts = useParts(kit);
   const ready = !pending && parts.every((p) => p.unit != null);
   const total = ready ? parts.reduce((n, p) => n + (p.total ?? 0), 0) : null;
+  // one selection model: null = the whole kit (settings + colours); else the id of the selected part of the assembly
+  const phone = useIsPhone();
+  const [selected, setSelected] = useState<string | null>(null);
+  const [sheet, setSheet] = useState(false); // phone: the whole-kit sheet
+  const [asm, setAsm] = useState<AssemblyPart[] | null>(null);
+  const [colors, setColors] = useState<Record<string, PaletteKey>>({}); // colour asked for per printed part (only what the customer changed)
+  const panelRef = useRef<HTMLDivElement>(null);
+  const sel = asm?.find((p) => p.id === selected) ?? null;
+  const select = (id: string | null) => { setSelected(id); if (id) setSheet(false); };
+  const wholeKit = () => { // a tap on the model with nothing selected: open (phone) or focus (desktop) the whole-kit panel
+    if (phone) setSheet(true);
+    else { panelRef.current?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); panelRef.current?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }
+  };
+  const closePanel = () => { setSelected(null); setSheet(false); };
+  const custom = useMemo<Custom>(() => ({ selected, onSelect: select, colors, onWholeKit: wholeKit, onAssembly: setAsm }), [selected, colors, phone, reduceMotion]); // eslint-disable-line react-hooks/exhaustive-deps -- select/wholeKit only use setters and refs
+  const mainId = useMemo(() => (asm ? mainPartId(asm) : undefined), [asm]);
+  const withColors = (mk: CartLine[]): CartLine[] => mk.map((l) => ((l.kind === 'kit' || l.kind === 'tpl') && colors[l.id] ? { ...l, colors: { [l.kind === 'kit' ? l.id.split(':')[1] : l.id]: colors[l.id] } } : l)); // colour keys: a kit part's own id, a template line's template id (what the viewer stores under colorKey)
+  const partInfo = (a: AssemblyPart): PartInfo => {
+    const bought = !!a.bought || a.material === 'bought';
+    const pid = kit.refs?.[a.id] ?? kit.refs?.[a.id.replace(/\d+$/, '')] ?? (kit.items.some((i) => isKitKey(i.templateId)) ? undefined : BOUGHT_MODEL[a.id.replace(/\d+$/, '')]);
+    const ref = bought && pid ? partById(pid) : null;
+    const std = ['PLA', 'PETG', 'ABS'].includes(a.material);
+    const hit = parts.find((p) => p.item.templateId === colorKey(a));
+    return { name: a.label, bought, material: a.material, size: a.size, color: bought ? undefined : colors[colorKey(a)] ?? (std ? defaultColor(a, mainId) : undefined), price: hit?.unit != null ? money.format(hit.unit) : null, qty: hit?.item.qty, lineTotal: hit?.total != null ? money.format(hit.total) : null, enquire: ref ? { href: `/shop/part/${ref.id}`, title: ref.title } : null };
+  };
   const addAll = (use: Cfg = cfg) => {
-    const mk = kitLines(kit, (i) => parts.find((p) => p.item === i)?.unit ?? 0, { name: top.title, note: settings ? settingsSummary(settings.fields, use) : undefined });
+    const mk = withColors(kitLines(kit, (i) => parts.find((p) => p.item === i)?.unit ?? 0, { name: top.title, note: settings ? settingsSummary(settings.fields, use) : undefined }));
     const why = kitBlocked(lines, mk);
     if (why) { toast(why); return; }
     mk.forEach(add);
     toast('Kit added to cart', true);
     setAdded(true);
+  };
+  const addOnly = (a: AssemblyPart) => {
+    const hit = parts.find((p) => p.item.templateId === colorKey(a));
+    if (!hit || hit.unit == null) return;
+    const mk = withColors(kitLines({ ...kit, items: [hit.item] }, () => hit.unit!, { name: top.title, note: settings ? settingsSummary(settings.fields, cfg) : undefined }));
+    const why = kitBlocked(lines, mk);
+    if (why) { toast(why); return; }
+    mk.forEach(add);
+    toast(`Added to cart: ${a.label}`, true);
   };
   const lastTotal = useRef<number | null>(null); // the price before a proposal, for the before -> after line
   if (!proposal && total != null) lastTotal.current = total;
@@ -360,29 +402,44 @@ function KitDetailBody({ kit: base, top, picker }: { kit: Kit; top: Kit; picker?
     try { sessionStorage.setItem(AI_DRAFT_KEY, JSON.stringify({ title: customLabel(top.title), notes: '', shapes: shapeSource, source: 'copy' })); } catch { return null; }
     return '/playground?mode=build&from=ai&ai=1';
   } : null;
+  const allColor = (() => { const ks = (asm ?? []).filter((a) => !a.bought && a.material !== 'bought').map((a) => partInfo(a).color); return ks.length && ks.every((k) => k === ks[0]) ? ks[0] : undefined; })();
+  const colorAll = (k: PaletteKey) => setColors(Object.fromEntries((asm ?? []).filter((a) => !a.bought && a.material !== 'bought').map((a) => [colorKey(a), k])));
+  const colorBlock = asm && asm.some((a) => !a.bought && a.material !== 'bought') && (
+    <div className="space-y-1.5">
+      <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Colour, all printed parts</p>
+      <Swatches label="Colour of all printed parts" value={allColor} onPick={colorAll} />
+      <ColorCaption />
+    </div>
+  );
+  const panel = sel ? (
+    <PartPanel part={partInfo(sel)} onBack={closePanel} onColor={(k) => setColors((c) => ({ ...c, [colorKey(sel)]: k }))} onAllColors={colorAll}
+      onAddOnly={!partInfo(sel).bought && ready && parts.some((p) => p.item.templateId === colorKey(sel)) ? () => addOnly(sel) : undefined} />
+  ) : settings ? (
+    <SettingsPanel bare id="kit-settings" title="Whole kit" fields={settings.fields} cfg={cfg} onField={(k, v) => change({ ...cfg, [k]: v })}
+      changed={changed} onReset={() => change(settings.defaults)} aiOpen={aiOpen} onAi={() => { setAiOpen((o) => !o); if (phone) setSheet(false); }}>
+      {colorBlock}
+    </SettingsPanel>
+  ) : colorBlock ? (
+    <div id="kit-settings"><h2 className="pb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Whole kit</h2>{colorBlock}</div>
+  ) : null;
   return (
     <div className="space-y-6">
-      <BackToShop />
-      <FlowStrip current="adjust" />
+      {!embedded && <><BackToShop /><FlowStrip current="adjust" /></>}
       <div>
         <span className="text-xs font-medium uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{shopCatLabel(shopCat(top.id) ?? '')} · Kit{top.badge ? ` · ${top.badge}` : ''}</span>
-        <h1 className="mt-1 text-3xl font-bold text-gray-900 dark:text-white">{top.title}{top.badge && <span className="ml-3 align-middle rounded-full border border-amber-300 bg-amber-50 px-3 py-0.5 text-sm font-medium text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">{top.badge}</span>}</h1>
+        {(() => { const H = embedded ? 'h2' : 'h1'; return <H className="mt-1 text-3xl font-bold text-gray-900 dark:text-white">{top.title}{top.badge && <span className="ml-3 align-middle rounded-full border border-amber-300 bg-amber-50 px-3 py-0.5 text-sm font-medium text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">{top.badge}</span>}</H>; })()}
         <p className="mt-2 max-w-3xl text-gray-700 dark:text-gray-300">{top.blurb}</p>
         {top.credit && <CreditLine credit={top.credit} files className="mt-2 max-w-3xl break-words" />}
       </div>
       {picker}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="space-y-6">
-          <FinishedBuild kit={kit} parts={parts} updating={!ready} />
+          <FinishedBuild kit={kit} parts={parts} updating={!ready} custom={custom} />
         </div>
         <aside aria-label="Kit total" className="space-y-3 self-start rounded-xl border border-gray-200 p-4 lg:sticky lg:top-20 dark:border-gray-700">
-          {settings && (
-            <SettingsPanel bare id="kit-settings" title="Settings" fields={settings.fields} cfg={cfg} onField={(k, v) => change({ ...cfg, [k]: v })}
-              changed={changed} onReset={() => change(settings.defaults)} aiOpen={aiOpen} onAi={() => setAiOpen((o) => !o)}>
-              {problem && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{problem}</p>}
-            </SettingsPanel>
-          )}
-          {settings && aiOpen && (
+          {problem && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{problem}</p>}
+          {phone ? (panel && <button type="button" onClick={() => setSheet(true)} className={`${addBtn} w-full`}>Customise this kit</button>) : panel && <div ref={panelRef}>{panel}</div>}
+          {settings && aiOpen && !sel && (
             <AiConfigPanel kind="kit" id={base.id} name={top.title} fields={settings.fields} current={{ ...settings.defaults, ...cfg }}
               priceNow={lastTotal.current != null ? money.format(lastTotal.current) : '…'} priceNew={proposal && total != null ? money.format(total) : null}
               ready={ready} onProposal={setProposal} onAccept={accept} onBuilder={toBuilder} onClose={() => { setAiOpen(false); setProposal(null); }} />
@@ -418,6 +475,7 @@ function KitDetailBody({ kit: base, top, picker }: { kit: Kit; top: Kit; picker?
           })}
         </ul>
       </section>
+      {phone && panel && (sel || sheet) && <Sheet onClose={closePanel}>{panel}</Sheet>}
       <div aria-hidden className="h-16 lg:hidden" />
       <div className="pp-mobile-bar fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-gray-200 bg-white/95 px-4 py-2 backdrop-blur lg:hidden dark:border-gray-700 dark:bg-gray-900/95">
         <span className="font-mono text-base font-semibold text-gray-900 dark:text-white">{total != null ? money.format(total) : '…'}</span>

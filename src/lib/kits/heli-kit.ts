@@ -214,7 +214,7 @@ export function assembly(cfg: Cfg): AssemblyPart[] {
   bought('main-shaft', `Main shaft (${d.shaft} mm) and 2 bearings`, [d.shaft, d.shaft, 46], [xm, 0, 49], [0, 0, 12], { shape: 'cylinder', spin: { axis: [0, 0, 1], rpm: 1500 } });
   bought('main-motor', 'Main motor (typical 8.5 mm coreless)', [8.5, 8.5, 20], [xm, 0, 14], [0, 0, -20], { shape: 'cylinder' });
   bought('rotor-head', 'Rotor head (single or coaxial)', [12, 12, 12], [xm, 0, 72], [0, 0, 55], { shape: 'cylinder', spin: { axis: [0, 0, 1], rpm: 1500 } });
-  bought('rotor-blades', 'Rotor blades', [Math.round(0.9 * d.L), 10, 1.5], [xm, 0, 78.5], [0, 0, 70], { spin: { axis: [0, 0, 1], rpm: 1500 } });
+  bought('rotor-blades', 'Rotor blades', [Math.round(0.9 * d.L), 10, 1.5], [xm, 0, 78.5], [0, 0, 70], { prop: { blades: 2, hubMm: 12 }, spin: { axis: [0, 0, 1], rpm: 1500 } });
   bought('boom', 'Tail boom (4 mm carbon tube, typical)', [4, 4, boomLen(c)], [(xc + 4 + xh + 1) / 2, 0, 33], [-25, 0, 0], { shape: 'cylinder', rotation: [0, 90, 0] });
   bought('tail-motor', 'Tail motor (7 mm coreless, typical)', [7, 7, 16], [xh - 8 + 0, 8 - 1 + 0, 33], [0, 25, 0], { shape: 'cylinder', rotation: [90, 0, 0], spin: { axis: [0, 0, 1], rpm: 5000 } });
   bought('flight-board', '4-in-1 receiver / flight board (typical 25 x 25 mm)', [25, 25, 6], [-12, 0, 33], [0, 0, 25]);

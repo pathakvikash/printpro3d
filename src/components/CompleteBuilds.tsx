@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Icon from './Icon';
 import { shopCatLabel } from '@/lib/catalog';
-import { KIT_METAS, kitMetaPartCount, type KitMeta } from '@/lib/kitMeta';
+import { KIT_FEATURED, KIT_METAS, kitMetaPartCount, type Featured, type KitMeta } from '@/lib/kitMeta';
 
 // photo kits in this order, then the SO-101 arm (3D only), then everything else as listed
 const FIRST = ['robot-dog', 'car-robot', 'open-rc-car', 'pocket-drone', 'humanoid-biped', 'so101-arm'];
@@ -34,12 +34,14 @@ function Thumb({ kit }: { kit: KitMeta }) {
 
 const ORDERED = KIT_METAS.filter((k) => k.hasAssembly).map((k, i) => ({ k, i })).sort((a, b) => rank(a.k) - rank(b.k) || a.i - b.i).map((x) => x.k);
 
-export default function CompleteBuilds({ limit, id = 'builds-h', anchor }: { limit?: number; id?: string; anchor?: string }) {
-  const kits = ORDERED.slice(0, limit);
+// featured: only that landing's kits; 'rest': the kits in neither landing
+export default function CompleteBuilds({ limit, id = 'builds-h', anchor, featured, title = 'Complete builds you can print', lead = 'Every printed part, ready to assemble. Electronics listed separately.' }: { limit?: number; id?: string; anchor?: string; featured?: Featured | 'rest'; title?: string; lead?: string }) {
+  const kits = ORDERED.filter((k) => !featured || (featured === 'rest' ? !KIT_FEATURED[k.id] : KIT_FEATURED[k.id] === featured)).slice(0, limit);
+  const more = featured === 'drones' ? '/drones' : featured === 'robots' ? '/robots' : '/shop#kits';
   return (
     <section id={anchor} aria-labelledby={id} className="scroll-mt-20">
-      <h2 id={id} className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">Complete builds you can print</h2>
-      <p className="mt-2 text-gray-600 dark:text-gray-400">Every printed part, ready to assemble. Electronics listed separately.</p>
+      <h2 id={id} className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">{title}</h2>
+      <p className="mt-2 text-gray-600 dark:text-gray-400">{lead}</p>
       <ul className="-mx-4 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
         {kits.map((k, i) => (
           <li key={k.id} className="w-64 shrink-0 snap-start sm:w-auto">
@@ -63,7 +65,7 @@ export default function CompleteBuilds({ limit, id = 'builds-h', anchor }: { lim
         ))}
       </ul>
       {limit !== undefined && (
-        <p className="mt-3"><Link href="/shop#kits" className="font-medium text-indigo-600 underline underline-offset-4 hover:no-underline dark:text-indigo-400">See all kits</Link></p>
+        <p className="mt-3"><Link href={more} className="font-medium text-indigo-600 underline underline-offset-4 hover:no-underline dark:text-indigo-400">{featured === 'drones' ? 'See all drones' : featured === 'robots' ? 'See all robots' : 'See all kits'}</Link></p>
       )}
     </section>
   );

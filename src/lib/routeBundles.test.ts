@@ -56,7 +56,7 @@ function heavyReached(entries: string[]) {
 }
 
 test('/shop static import graph never reaches three, the CSG or a mesh builder', () => {
-  const { bad, seen } = heavyReached(['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds'].map((f) => `components/${f}.tsx`));
+  const { bad, seen } = heavyReached(['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds', 'KitHero'].map((f) => `components/${f}.tsx`));
   assert.deepEqual(bad, []);
   assert.ok(seen.size > 8, 'the walk found the graph');
 });
@@ -75,7 +75,7 @@ test('AI customise panels load only through next/dynamic', () => {
     assert.doesNotMatch(src, new RegExp(`^import[^;]*from\\s+'${mod.replace('.', '\\.')}'`, 'm'), f);
     assert.match(src, new RegExp(`import\\('${mod.replace('.', '\\.')}'\\)`), f);
   }
-  const { bad } = heavyReached(['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds'].map((f) => `components/${f}.tsx`));
+  const { bad } = heavyReached(['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds', 'KitHero'].map((f) => `components/${f}.tsx`));
   assert.deepEqual(bad, []);
 });
 
@@ -84,7 +84,7 @@ test('AI customise panels load only through next/dynamic', () => {
 test('no server page or product-page component builds a mesh while rendering', () => {
   const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const builders = /\b(buildMesh|templateMesh|partMesh|partBlueprint|meshOf|specOf|kitPartMesh)\(/;
-  for (const f of ['app/shop/[id]/page.tsx', 'app/shop/part/[id]/page.tsx', 'app/blueprint/[id]/page.tsx', 'app/page.tsx', 'app/shop/page.tsx', 'app/playground/page.tsx', 'components/ProductDetail.tsx', 'components/ShopItem.tsx', 'components/PartDetail.tsx', 'components/ExampleBlueprint.tsx']) {
+  for (const f of ['app/shop/[id]/page.tsx', 'app/shop/part/[id]/page.tsx', 'app/blueprint/[id]/page.tsx', 'app/page.tsx', 'app/shop/page.tsx', 'app/drones/page.tsx', 'app/robots/page.tsx', 'app/playground/page.tsx', 'components/ProductDetail.tsx', 'components/ShopItem.tsx', 'components/PartDetail.tsx', 'components/ExampleBlueprint.tsx']) {
     assert.doesNotMatch(read(f), builders, f);
   }
   const tpl = read('components/TemplateShop.tsx');
@@ -95,7 +95,7 @@ test('no server page or product-page component builds a mesh while rendering', (
 
 // Google sign-in is server-only and scoped to the admin pages: next-auth must never reach the public routes' static import graphs
 test('next-auth stays out of the home, shop and cart bundles and the root layout', () => {
-  const entries = ['components/ContactFields.tsx', 'components/CartPage.tsx', 'app/page.tsx', 'app/layout.tsx', 'app/shop/page.tsx', 'components/Navbar.tsx', ...['ShopRoute', 'ShopOrder', 'HomeShop', 'CartDrawer'].map((f) => `components/${f}.tsx`)];
+  const entries = ['components/ContactFields.tsx', 'components/CartPage.tsx', 'app/page.tsx', 'app/layout.tsx', 'app/shop/page.tsx', 'app/drones/page.tsx', 'app/robots/page.tsx', 'components/Navbar.tsx', ...['ShopRoute', 'ShopOrder', 'HomeShop', 'CartDrawer'].map((f) => `components/${f}.tsx`)];
   const src = fileURLToPath(new URL('..', import.meta.url));
   const seen = new Set<string>();
   const walk = (file: string) => {
@@ -114,4 +114,13 @@ test('next-auth stays out of the home, shop and cart bundles and the root layout
   };
   for (const f of entries) if (existsSync(join(src, f))) walk(join(src, f));
   assert.ok(seen.size > 20, 'the walk found the graph');
+});
+
+// /drones and /robots: the hero kit (three) loads only through KitHero's next/dynamic, and the landing graphs never reach three statically
+test('/drones and /robots static graphs never reach three, the CSG or a mesh builder', () => {
+  const { bad, seen } = heavyReached(['app/drones/page.tsx', 'app/robots/page.tsx']);
+  assert.deepEqual(bad, []);
+  assert.ok(seen.size > 3, 'the walk found the graph');
+  const src = readFileSync(new URL('../components/KitHero.tsx', import.meta.url), 'utf8');
+  assert.match(src, /dynamic\(\(\) => import\('\.\/ProductDetail'\)/);
 });

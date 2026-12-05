@@ -25,6 +25,8 @@ export type AssemblyPart = {
   spin?: { axis: V3; rpm: number }; // axis in the part's own frame
   /** Not printed by us: drawn as a labelled neutral placeholder (box or cylinder of `size`), never as a printed part. */
   bought?: boolean;
+  /** A propeller or rotor: blade count and pitch (inches). Size is the disc diameter (x, y) and the blade thickness (z); hubMm is the motor bell it sits on. */
+  prop?: { blades: number; pitchIn?: number; hubMm?: number };
   shape?: 'box' | 'cylinder'; // placeholder shape for a bought part, default box; a cylinder stands along z with diameter size[0]
 };
 

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { cartTotal, lineKey, lineTotal, type CartLine } from '@/lib/cart';
+import { paletteLabel } from '@/lib/palette';
 import { exampleById } from '@/lib/examples';
 import { MAX_QTY } from '@/lib/quote';
 import { lineHref, lineName, lineSettings, shopItem } from '@/lib/cartView';
@@ -23,9 +24,9 @@ export const toPayloadItem = (l: CartLine) =>
   l.kind === 'shop'
     ? { kind: 'shop' as const, id: l.id, qty: l.qty }
     : l.kind === 'tpl'
-      ? { kind: 'tpl' as const, id: l.id, cfg: l.cfg, qty: l.qty }
+      ? { kind: 'tpl' as const, id: l.id, cfg: l.cfg, ...(l.colors ? { colors: l.colors } : {}), qty: l.qty }
       : l.kind === 'kit'
-        ? { kind: 'kit' as const, id: l.id, cfg: l.cfg, qty: l.qty }
+        ? { kind: 'kit' as const, id: l.id, cfg: l.cfg, ...(l.colors ? { colors: l.colors } : {}), qty: l.qty }
       : l.kind === 'design'
         ? { kind: 'design' as const, project: l.project, material: l.material, qty: l.qty }
         : { kind: 'model' as const, file: l.file, material: l.material, qty: l.qty, label: l.label, ...(l.notes ? { notes: l.notes } : {}) }; // label and notes carry My items' colour note and notes to the owner
@@ -238,6 +239,7 @@ function Drawer() {
                   <div className="min-w-0">
                     <p className="break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{href ? <Link href={href} onClick={closeCart} title={`Open ${name}`} className="hover:text-indigo-600 hover:underline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:text-indigo-400">{name}</Link> : name}</p>
                     {l.kind === 'kit' && <p className="truncate text-xs text-gray-500 dark:text-gray-400">{l.label.split(' · ')[0]}</p>}
+                    {(l.kind === 'kit' || l.kind === 'tpl') && l.colors && <p className="truncate text-xs text-gray-500 dark:text-gray-400">Colours: {Object.values(l.colors).map((v) => `${name} ${paletteLabel(v)}`).join(', ')}</p>}
                     {l.kind !== 'kit' && note && <p className="truncate text-xs text-gray-500 dark:text-gray-400">{note}</p>}
                   </div>
                   <p className="whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-gray-100">{t === null ? "We'll quote" : money.format(t)}</p>
