@@ -1,6 +1,6 @@
 // Pure facts about a product, computed from mesh stats and template/kit data. No three, no fs: safe anywhere and unit-tested.
 // Rule: a number appears only if it is computed from our own data. No guessed weights, print times or lead times.
-import { MATERIALS, fitsBed, quote, type MaterialKey, type MeshStats, type Size } from './quote.ts';
+import { fitsBed, quote, type MaterialKey, type MeshStats, type Size } from './quote.ts';
 
 export type Fact = { label: string; value: string };
 
@@ -8,15 +8,10 @@ const r1 = (n: number) => String(Math.round(n * 10) / 10);
 export const fmtSize = (s: Size) => `${r1(s.x)} × ${r1(s.y)} × ${r1(s.z)} mm`;
 const fmtGrams = (g: number) => (g < 10 ? `${r1(g)} g` : `${Math.round(g)} g`);
 
-/** The server's price for a part at qty 1 in the cheapest material, or null when it does not fit the bed. Same quote() as the cart and the order route. */
-export function cheapestPrice(stats: MeshStats): { total: number; material: MaterialKey } | null {
-  if (!fitsBed(stats.sizeMm)) return null;
-  let best: { total: number; material: MaterialKey } | null = null;
-  for (const m of Object.keys(MATERIALS) as MaterialKey[]) {
-    const total = quote(stats, m, 1).total;
-    if (!best || total < best.total) best = { total, material: m };
-  }
-  return best;
+/** The server's price for one part at qty 1 in the material the cart charges (the template's or kit part's own material), or null when it does not
+ * fit the bed. Same quote() as the cart and the order route (orderPricing.ts priceTpl / priceKit). */
+export function partPrice(stats: MeshStats, material: MaterialKey): number | null {
+  return fitsBed(stats.sizeMm) ? quote(stats, material, 1).total : null;
 }
 
 /** Key numbers for a configurable part at its default settings. Weight is the same estimate the quote uses (volume x density x fill factor). */

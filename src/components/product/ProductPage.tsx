@@ -11,7 +11,7 @@ import { kitById } from '@/lib/kits';
 
 const NAV = [['overview', 'Overview'], ['specs', 'Specs'], ['in-the-box', 'In the box'], ['faq', 'FAQ'], ['configure', 'Quote']] as const;
 const STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'cube', title: 'Configure and request a quote', text: 'Pick material, size and quantity. The price updates live.' },
+  { icon: 'cube', title: 'Configure and request a quote', text: 'Pick the settings and quantity. The price updates live.' },
   { icon: 'userCheck', title: 'We review your order', text: 'A person checks the part and the price before anything is printed.' },
   { icon: 'link', title: 'Pay after we confirm', text: 'You get a payment link once the order is confirmed.' },
   { icon: 'truck', title: 'We print and ship', text: 'Delivered within India.' },
@@ -49,7 +49,7 @@ export default function ProductPage({ id }: { id: string }) {
           <h1 id="pp-title" className="text-4xl font-semibold tracking-tight text-gray-900 dark:text-white sm:text-5xl">{s.name}</h1>
           <p className="text-lg text-gray-600 dark:text-gray-300">{d.tagline}</p>
           <PriceFrom price={s.fromPrice} size="lg" />
-          <p className="text-xs text-gray-500 dark:text-gray-400">Starting price for one, default settings, cheapest material. Setup fee included. Exact total in Configure.</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">Starting price for one at the default settings, in the material listed below. Setup fee included. Exact total in Configure.</p>
           <div className="flex flex-col gap-3 pt-2 sm:flex-row">
             <a href="#configure" className={btnPrimary}>Configure &amp; quote</a>
             <a href="#specs" className={btnSecondary}>See specs</a>
@@ -59,7 +59,7 @@ export default function ProductPage({ id }: { id: string }) {
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photo.src} alt={photo.alt} width={800} height={600} className="aspect-[4/3] w-full object-cover" />
-          ) : <Poster id={id} />}
+          ) : <Poster id={id} alt={`${s.name}: printed parts, drawn from the print file`} />}
           <p className="border-t border-gray-200 px-4 py-2 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">{photo ? 'Photo of the source project.' : 'Printed parts as made, from the real print file. Turn it in 3D under Configure.'}</p>
         </div>
       </section>

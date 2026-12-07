@@ -2,7 +2,7 @@
 // A tiny software rasteriser (orthographic, z-buffer, flat shading, 2x supersampling) drawn from the real print meshes, so a card shows
 // the actual part, with no 3D library on the page. Transparent background: works in light and dark. Kits show their printed parts laid out.
 // A product with no mesh file gets no poster (the card shows an icon tile). This script never fails the build.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { decodeMesh } from '../src/lib/meshCache.ts';
@@ -106,7 +106,7 @@ function render(tris: Float32Array): Uint8Array {
   return o;
 }
 
-rmSync(out, { recursive: true, force: true });
+// no wipe: the committed posters stay when a mesh did not build on this machine (a new or changed mesh overwrites its file)
 mkdirSync(out, { recursive: true });
 let made = 0;
 const t0 = Date.now();

@@ -9,7 +9,7 @@ import { KITS, kitById, kitPartCount, type Kit } from './kits.ts';
 import { kitPartByKey, isKitKey } from './kits/adapt.ts';
 import { decodeMesh, kitKey, shapesKey } from './meshCache.ts';
 import { exampleById } from './examples.ts';
-import { cheapestPrice, kitFacts, specLine, templateFacts, type Fact } from './productFacts.ts';
+import { kitFacts, partPrice, specLine, templateFacts, type Fact } from './productFacts.ts';
 import { fitsBed, meshStats, quote, type MeshStats } from './quote.ts';
 import { TEMPLATES, defaultCfg, normalizeCfg, templateById, type TemplateDef } from './templateDefs.ts';
 import { buildTemplate } from './templates.ts';
@@ -45,11 +45,11 @@ const money = (n: number) => Math.round(n);
 function templateSummary(t: TemplateDef): ProductSummary {
   const cfg = normalizeCfg(t, defaultCfg(t));
   const stats = templateStats(t, cfg);
-  const price = stats ? cheapestPrice(stats) : null;
+  const price = stats ? partPrice(stats, t.material) : null; // the cart charges the template's own material, never a cheaper one
   const pieces = buildTemplate(t, cfg).parts;
   const facts = templateFacts({ pieces, stats, material: t.material });
   const cat = shopCat(t.id) ?? '';
-  return { id: t.id, kind: 'template', group: 'Configurable parts', name: t.name, blurb: t.blurb, categoryId: cat, categoryLabel: shopCatLabel(cat), facts, specLine: specLine(facts), fromPrice: price ? money(price.total) : null, href: `/shop/${t.id}`, pieces, materials: [t.material], bought: 0 };
+  return { id: t.id, kind: 'template', group: 'Configurable parts', name: t.name, blurb: t.blurb, categoryId: cat, categoryLabel: shopCatLabel(cat), facts, specLine: specLine(facts), fromPrice: price != null ? money(price) : null, href: `/shop/${t.id}`, pieces, materials: [t.material], bought: 0 };
 }
 
 type Line = { total: number; grams: number; stats: MeshStats | null; material: string; qty: number } | null;

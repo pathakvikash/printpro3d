@@ -1,30 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cheapestPrice, fmtSize, fromText, kitFacts, specLine, templateFacts } from './productFacts.ts';
+import { fmtSize, partPrice, fromText, kitFacts, specLine, templateFacts } from './productFacts.ts';
 import { MATERIALS, quote, type MaterialKey } from './quote.ts';
 import { TEMPLATES, defaultCfg, normalizeCfg } from './templateDefs.ts';
 import { priceTemplate } from './templates.ts';
+import { productSummary } from './productData.ts';
 
 const box = (x: number, y: number, z: number, volumeCm3: number) => ({ volumeCm3, sizeMm: { x, y, z } });
 
-test('cheapestPrice is the minimum of quote() over every material, same as the server', () => {
+test('partPrice is quote() in the given material, null when the part does not fit the bed', () => {
   const s = box(60, 40, 10, 12);
-  const c = cheapestPrice(s)!;
-  const all = (Object.keys(MATERIALS) as MaterialKey[]).map((m) => quote(s, m, 1).total);
-  assert.equal(c.total, Math.min(...all));
-  assert.equal(quote(s, c.material, 1).total, c.total);
+  assert.equal(partPrice(s, 'PETG'), quote(s, 'PETG', 1).total);
+  assert.equal(partPrice(box(400, 400, 400, 5), 'PLA'), null);
 });
 
-test('cheapestPrice is null for a part that does not fit the bed', () => {
-  assert.equal(cheapestPrice(box(400, 400, 400, 5)), null);
-});
-
-test('from price of a real template equals priceTemplate at its default config in the cheapest material', () => {
-  const t = TEMPLATES.find((x) => x.id === 'cable-clip' || x.id === 'spacer-set') ?? TEMPLATES[0];
-  const { stats } = priceTemplate(t.id, normalizeCfg(t, defaultCfg(t)), 1);
-  const c = cheapestPrice(stats)!;
-  assert.ok(c.total >= 99, 'minimum order applies');
-  assert.equal(c.total, Math.min(...(Object.keys(MATERIALS) as MaterialKey[]).map((m) => quote(stats, m, 1).total)));
+// regression: the from price used the cheapest material (ABS) while the cart charges the template's own material, so every PLA/PETG/TPU
+// template showed a price lower than checkout. The card must show what priceTemplate (the order path) charges at the default config.
+test('from price of a template equals what the cart charges for its default config (its own material, not the cheapest)', (t) => {
+  const tpl = TEMPLATES.find((x) => x.id === 'rc-bumper')!;
+  const s = productSummary(tpl.id)!;
+  if (s.fromPrice == null) return t.skip('no build-step mesh here (run scripts/precompute-meshes.ts)');
+  const charged = priceTemplate(tpl.id, normalizeCfg(tpl, defaultCfg(tpl)), 1).quote.total;
+  assert.equal(s.fromPrice, charged);
+  const cheapest = Math.min(...(Object.keys(MATERIALS) as MaterialKey[]).map((m) => quote(priceTemplate(tpl.id, normalizeCfg(tpl, defaultCfg(tpl)), 1).stats, m, 1).total));
+  assert.ok(charged > cheapest, 'the test template is one where the cheapest material would undercut the charge');
 });
 
 test('templateFacts: pieces, size, material, weight come from the inputs; no stats means no size or weight', () => {

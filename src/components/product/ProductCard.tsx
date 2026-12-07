@@ -6,12 +6,12 @@ import { fromText } from '@/lib/productFacts';
 import type { ProductSummary } from '@/lib/productData';
 import { btnPrimary, btnSecondary, focusRing } from '../ui/kit';
 
-export function Poster({ id, className = '' }: { id: string; className?: string }) {
+export function Poster({ id, className = '', alt = '' }: { id: string; className?: string; alt?: string }) {
   return (
-    <span aria-hidden className={`relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-gray-100 text-gray-300 dark:bg-gray-900 dark:text-gray-700 ${className}`}>
+    <span aria-hidden={alt ? undefined : true} className={`relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-gray-100 text-gray-300 dark:bg-gray-900 dark:text-gray-700 ${className}`}>
       <Icon name="cube" className="h-12 w-12" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/models/poster/${id}.png`} alt="" width={640} height={480} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain p-3" />
+      <img src={`/models/poster/${id}.png`} alt={alt} width={640} height={480} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain p-3" />
     </span>
   );
 }
