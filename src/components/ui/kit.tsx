@@ -26,6 +26,11 @@ export function DemoBadge({ className = '' }: { className?: string }) {
   return <span className={`inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/10 dark:text-indigo-300 ${className}`}><Icon name="play" className="h-3 w-3" />Illustrative animation</span>;
 }
 
+/** Marks a section filled with sample data (src/lib/sampleBusiness.ts). Never shown in production. */
+export function SampleBadge({ className = '' }: { className?: string }) {
+  return <span className={`inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-500/50 dark:bg-amber-500/10 dark:text-amber-300 ${className}`}>Sample details, not real</span>;
+}
+
 /** A row of big numbers with small labels (the key-number strip). */
 export function StatStrip({ items, label }: { items: { label: string; value: string }[]; label: string }) {
   return (

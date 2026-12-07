@@ -2,7 +2,8 @@ import Link from 'next/link';
 import Logo from './Logo';
 import Icon, { type IconName } from './Icon';
 import { BASED_LINE } from '@/lib/business';
-import { businessRows } from '@/lib/businessDetails';
+import { businessSection } from '@/lib/businessDetails';
+import { SampleBadge } from './ui/kit';
 
 const COLUMNS = [
   { title: 'Order', links: [['/quote', 'Get a quote'], ['/request', 'Describe your idea'], ['/shop', 'Shop'], ['/drones', 'Drones'], ['/robotics', 'Robotics'], ['/playground?mode=build', 'Build it yourself'], ['/track', 'Track order']] },
@@ -19,7 +20,7 @@ const TRUST: { icon: IconName; text: string }[] = [
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
-  const rows = businessRows();
+  const { rows, sample } = businessSection();
 
   return (
     <footer className="bg-gray-950 text-gray-300">
@@ -54,7 +55,7 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-6 pb-8">
         {rows.length > 0 && (
           <section aria-label="Business details" className="pt-6 border-t border-gray-800">
-            <p className="text-sm font-semibold text-white">Business details</p>
+            <p className="flex flex-wrap items-center gap-3 text-sm font-semibold text-white">Business details{sample && <SampleBadge />}</p>
             <dl className="mt-3 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
               {rows.map((r) => (
                 <div key={r.label}>

@@ -4,7 +4,8 @@ import HeroPart from '@/components/HeroPart';
 import HeroDrop from '@/components/HeroDrop';
 import MaterialsTable from '@/components/product/MaterialsTable';
 import { ProductGrid } from '@/components/product/ProductCard';
-import { IconTile, SectionHead, StatStrip, btnPrimary, btnSecondary } from '@/components/ui/kit';
+import { IconTile, SampleBadge, SectionHead, StatStrip, btnPrimary, btnSecondary } from '@/components/ui/kit';
+import { SAMPLE_PRINT, samplesAllowed } from '@/lib/sampleBusiness';
 import { HOBBY_PAGES } from '@/lib/dronesRobotics';
 import { summaries } from '@/lib/productData';
 import { BED_MM, MATERIALS } from '@/lib/quote';
@@ -86,7 +87,8 @@ export default function Home() {
           <SectionHead id="mat-h" eyebrow="Materials" title="Pick the plastic" lead={<>Words compare the four materials against each other. The price band is our rate per gram of printed weight. <Link href="/materials" className="font-medium text-indigo-600 underline underline-offset-4 dark:text-indigo-400">Full guide</Link></>} />
           <MaterialsTable id="mat-h" />
           <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
-            <h3 className="font-semibold text-gray-900 dark:text-white">Tolerances (typical FDM)</h3>
+            <h3 className="flex flex-wrap items-center gap-3 font-semibold text-gray-900 dark:text-white">Tolerances (typical FDM){samplesAllowed() && <SampleBadge />}</h3>
+            {samplesAllowed() && <p className="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">Measured on our printers: {SAMPLE_PRINT.tolerance}. Layer height {SAMPLE_PRINT.layerHeight}.</p>}
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">FDM printing typically holds about ±0.2 mm on small parts and slightly more on large ones. This is the usual range for the process, not a measurement of our printers and not a guarantee. For a tight fit, print one test piece first.</p>
           </div>
         </section>

@@ -6,7 +6,8 @@ import Icon, { type IconName } from '../Icon';
 import ProductDetail from '../ProductDetail';
 import { productPageData } from '@/lib/productPage';
 import { ProductGrid, Poster, PriceFrom } from './ProductCard';
-import { Eyebrow, IconTile, SectionHead, StatStrip, btnPrimary, btnSecondary, focusRing } from '../ui/kit';
+import { SAMPLE_PRINT, samplesAllowed } from '@/lib/sampleBusiness';
+import { Eyebrow, IconTile, SampleBadge, SectionHead, StatStrip, btnPrimary, btnSecondary, focusRing } from '../ui/kit';
 import { kitById } from '@/lib/kits';
 
 const NAV = [['overview', 'Overview'], ['specs', 'Specs'], ['in-the-box', 'In the box'], ['faq', 'FAQ'], ['configure', 'Quote']] as const;
@@ -62,6 +63,14 @@ export default function ProductPage({ id }: { id: string }) {
           ) : <Poster id={id} alt={`${s.name}: printed parts, drawn from the print file`} />}
           <p className="border-t border-gray-200 px-4 py-2 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">{photo ? 'Photo of the source project.' : 'Printed parts as made, from the real print file. Turn it in 3D under Configure.'}</p>
         </div>
+        {samplesAllowed() && (
+          <div className="lg:col-start-2">
+            <SampleBadge />
+            <ul aria-label="Photos of printed parts (samples)" className="mt-2 grid grid-cols-3 gap-2">
+              {[1, 2, 3].map((n) => <li key={n} className="flex aspect-square items-center justify-center rounded-lg bg-gray-200 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">{SAMPLE_PRINT.photoLabel}</li>)}
+            </ul>
+          </div>
+        )}
       </section>
 
       <div className="mt-10"><StatStrip items={d.strip} label="Key numbers" /></div>
