@@ -81,3 +81,21 @@ test('blurb states the bought parts and its hole counts, with no prices or links
   assert.ok(K.boughtParts.length >= 8 && K.boughtParts.every((x) => x.typical === true && x.qty >= 1));
   assert.equal(K.category, 'Drone & RC');
 });
+
+test('rotor: flat tapered blades in proportion to the 12 mm hub, mast along z, clear of every printed plate', () => {
+  for (const [name, { cfg }] of Object.entries(built)) {
+    const parts = K.assembly(cfg);
+    const blades = parts.find((a) => a.id === 'rotor-blades')!, shaft = parts.find((a) => a.id === 'main-shaft')!;
+    const [span, chord, thick] = blades.size, hub = blades.prop!.hubMm!;
+    assert.ok(span >= 100 && span <= 130, `${name} span ${span}`);
+    assert.ok(chord >= 8 && chord <= 12 && thick <= 2 && span / hub < 12, `${name} chord/thickness/hub`);
+    assert.ok((blades.prop!.pitchIn ?? 9) <= 0.2, `${name} nearly flat`);
+    assert.deepEqual(blades.spin!.axis, [0, 0, 1]);
+    assert.deepEqual(shaft.spin!.axis, [0, 0, 1]); // mast is vertical (z up)
+    assert.ok(blades.position[0] === shaft.position[0] && blades.position[1] === shaft.position[1]);
+    const bottom = blades.position[2] - thick / 2;
+    for (const a of parts.filter((x) => x.geometry)) assert.ok(a.position[2] + a.size[a.rotation[0] === 90 ? 1 : 2] / 2 <= bottom, `${name} ${a.id} below the blades`); // plates turned 90 deg about x stand on their y edge
+    const tr = parts.find((a) => a.id === 'tail-rotor')!;
+    assert.ok(tr.size[0] <= 30 && tr.size[1] <= 4 && tr.rotation[0] === 90, `${name} small vertical tail rotor`);
+  }
+});

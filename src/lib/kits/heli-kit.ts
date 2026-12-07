@@ -182,6 +182,9 @@ export function partSizes(cfg: Cfg): Record<string, V3> {
   };
 }
 
+/** Main rotor diameter: 2.5x the fuselage width (about 105 mm), flat blades, clear of the canopy. */
+export const rotorDia = (d: { W: number }) => Math.round(2.5 * d.W);
+
 function boomLen(c: Cfg) {
   const d = dims(c), nose = d.xm + 0.08 * d.Lc + d.Lc / 2, xh = nose - d.L + 15, xc = -d.Lf / 2 + 12;
   return xc + 4 - (xh + 1);
@@ -214,9 +217,10 @@ export function assembly(cfg: Cfg): AssemblyPart[] {
   bought('main-shaft', `Main shaft (${d.shaft} mm) and 2 bearings`, [d.shaft, d.shaft, 46], [xm, 0, 49], [0, 0, 12], { shape: 'cylinder', spin: { axis: [0, 0, 1], rpm: 1500 } });
   bought('main-motor', 'Main motor (typical 8.5 mm coreless)', [8.5, 8.5, 20], [xm, 0, 14], [0, 0, -20], { shape: 'cylinder' });
   bought('rotor-head', 'Rotor head (single or coaxial)', [12, 12, 12], [xm, 0, 72], [0, 0, 55], { shape: 'cylinder', spin: { axis: [0, 0, 1], rpm: 1500 } });
-  bought('rotor-blades', 'Rotor blades', [Math.round(0.9 * d.L), 10, 1.5], [xm, 0, 78.5], [0, 0, 70], { prop: { blades: 2, hubMm: 12 }, spin: { axis: [0, 0, 1], rpm: 1500 } });
+  bought('rotor-blades', 'Rotor blades', [rotorDia(d), 10, 1.5], [xm, 0, 78.5], [0, 0, 70], { prop: { blades: 2, hubMm: 12, pitchIn: 0.1 }, spin: { axis: [0, 0, 1], rpm: 1500 } });
   bought('boom', 'Tail boom (4 mm carbon tube, typical)', [4, 4, boomLen(c)], [(xc + 4 + xh + 1) / 2, 0, 33], [-25, 0, 0], { shape: 'cylinder', rotation: [0, 90, 0] });
   bought('tail-motor', 'Tail motor (7 mm coreless, typical)', [7, 7, 16], [xh - 8 + 0, 8 - 1 + 0, 33], [0, 25, 0], { shape: 'cylinder', rotation: [90, 0, 0], spin: { axis: [0, 0, 1], rpm: 5000 } });
+  bought('tail-rotor', 'Tail rotor (small, vertical)', [26, 3, 1], [xh - 8, 8 + 8 + 1, 33], [0, 40, 0], { prop: { blades: 2, hubMm: 5, pitchIn: 0.1 }, rotation: [90, 0, 0], spin: { axis: [0, 0, 1], rpm: 5000 } });
   bought('flight-board', '4-in-1 receiver / flight board (typical 25 x 25 mm)', [25, 25, 6], [-12, 0, 33], [0, 0, 25]);
   bought('battery', '1S/2S LiPo battery (typical 35 x 14 x 8 mm)', [35, 14, 8], [-12, 0, 24], [0, 0, -25]);
   return out;
