@@ -48,12 +48,22 @@ export const HOLES = { frameFixed: 10, canopyVents: 4, canopyMast: 1, bridgeBear
 
 function dims(c: Cfg) {
   const L = c.len as number, sh = String(c.shaft) as '2' | '3', cls = c.servoClass as '1.7' | '3.7', n = +c.servos;
-  const Lf = Math.round(0.55 * L), xm = Math.round(0.25 * Lf * 10) / 10, Lc = Math.round(0.5 * L);
+  const Lf = Math.round(0.55 * L), xm = Math.round(0.25 * Lf * 10) / 10, tip = xm + 0.58 * Math.round(0.5 * L); // tip: tail reference, nose to tail = L
   const b = BEARING[sh], s = SERVO[cls];
   const bossD = b.od + 5, bw = bossD + 6;
   const pd = s.d + 0.4, pw = s.w + 0.4, mw = pd + 10; // servo mount width in x
   const Ls = Lf + 36;
-  return { L, Lf, xm, Lc, W: 42, Hc: 44, b, bossD, bw, s, n, pd, pw, mw, Ls, shaft: +sh };
+  // Canopy: ONE ellipsoid (centre xc, rim at CANOPY_Z) cut flat at the front of the servo bay (xs) and 16 mm past the frame nose.
+  // The side frames' front tops follow its inside (frameTop), so the plates sit inside the canopy instead of poking through it.
+  const xs = -Lf / 2 + 4 + (n - 1) * (mw + 1) - 3.5 + mw + 2.5, nose = Lf / 2 + 16, xc = Math.max(xm - 15, xs);
+  return { L, Lf, xm, tip, Lc: nose - xs, W: 54, Hc: 44, xs, xc, ea: nose - xc, nose, b, bossD, bw, s, n, pd, pw, mw, Ls, shaft: +sh };
+}
+const CANOPY_Z = 30, CANOPY_WALL = 1.6;
+/** World z of the side frames' top edge at x: full height over the servo bay, the canopy's inside (less 0.5 mm) in front of it. */
+function frameTop(d: ReturnType<typeof dims>, x: number) {
+  const w = CANOPY_WALL, k = Math.sqrt(1 - ((GAP / 2 + T) / (d.W / 2 - w)) ** 2), a = (d.ea - w) * k, u = (x - d.xc) / a;
+  if (x < d.xs) return FRAME_Z0 + HF;
+  return Math.min(FRAME_Z0 + HF, Math.max(CANOPY_Z - 1, CANOPY_Z + (d.Hc - w) * k * Math.sqrt(Math.max(0, 1 - u * u)) - 0.5));
 }
 
 // ---------- shape helpers ----------
@@ -93,8 +103,10 @@ function frameHoles(c: Cfg) {
 // Extruded (not CSG): a plate with 5 mm rounded corners and round holes is exact and instant this way, where a dozen
 // cylinder cuts in a thin plate leave open edges in the CSG kernel.
 function sideFrame(c: Cfg): Float32Array {
-  const d = dims(c), r = 5, hw = d.Lf / 2, hh = HF / 2, o = new Outline();
-  o.moveTo(-hw + r, -hh).lineTo(hw - r, -hh).absarc(hw - r, -hh + r, r, -Math.PI / 2, 0, false).lineTo(hw, hh - r).absarc(hw - r, hh - r, r, 0, Math.PI / 2, false)
+  const d = dims(c), r = 5, hw = d.Lf / 2, hh = HF / 2, fz = FRAME_Z0 + hh, o = new Outline();
+  o.moveTo(-hw + r, -hh).lineTo(hw - r, -hh).absarc(hw - r, -hh + r, r, -Math.PI / 2, 0, false);
+  for (let x = hw; x > d.xs; x -= 1) o.lineTo(x, frameTop(d, x) - fz); // front top: under the canopy
+  o.lineTo(d.xs, frameTop(d, d.xs) - fz).lineTo(d.xs, hh)
     .lineTo(-hw + r, hh).absarc(-hw + r, hh - r, r, Math.PI / 2, Math.PI, false).lineTo(-hw, -hh + r).absarc(-hw + r, -hh + r, r, Math.PI, 1.5 * Math.PI, false);
   const holes: [number, number, number][] = [...frameHoles(c).map(([x, y]) => [x, y, 2.2] as [number, number, number]), ...[-0.14 * d.Lf, 0.36 * d.Lf].map((x) => [x, 0, 12] as [number, number, number])];
   for (const [x, y, dia] of holes) o.holes.push(new Path().absarc(x, y, dia / 2, 0, Math.PI * 2, true));
@@ -111,16 +123,21 @@ function bridge(c: Cfg) {
   return sh;
 }
 
-// canopy: stacked ellipsoids (nose, body, tail taper), shelled, open underneath, printed dome-up on its flat rim.
+// canopy: one ellipsoid shell (x = assembled x, so the frames' cut-outs match it), open underneath and at the back where it
+// meets the servo bay, printed dome-up on its flat rim. A single smooth body: never stacked lobes.
 function canopy(c: Cfg) {
-  const { Lc, W, Hc } = dims(c), w = 1.6, hx = -0.08 * Lc;
-  const E: [number, number, number, number][] = [[0.64 * Lc, W, 2 * Hc, -0.08 * Lc], [0.4 * Lc, 0.8 * W, 1.6 * Hc, 0.3 * Lc], [0.42 * Lc, 0.6 * W, 1.76 * Hc, -0.29 * Lc]];
-  const sh: Shape[] = E.map(([a, b, h, x]) => ell([a, b, h], [x, 0, 0]));
-  for (const [a, b, h, x] of E) sh.push(ell([a - 2 * w, b - 2 * w, h - 2 * w], [x, 0, 0], 'hole'));
-  sh.push(box([Lc + 10, W + 10, Hc + 10], [0, 0, -(Hc + 10) / 2], 'hole')); // open underside
-  sh.push(cyl(14, hx, 0, 0.3 * Hc, Hc + 5, 'hole')); // mast opening
-  for (const x of [-0.22 * Lc, -0.32 * Lc]) for (const y of [-7, 7]) sh.push(box([6, 2.5, 0.65 * Hc], [x, y, 0.775 * Hc], 'hole')); // vent slots
-  for (const x of [hx - 0.15 * Lc, hx + 0.15 * Lc]) for (const s of [-1, 1]) sh.push(late(box([8, 2.5, 8], [x, s * 18.45, 4]))); // friction tabs on the inside of the rim
+  const d = dims(c), { W, Hc, xc, ea, xs, xm } = d, w = CANOPY_WALL, R = 2 * ea + 20;
+  const sh: Shape[] = [ell([2 * ea, W, 2 * Hc], [xc, 0, 0]), ell([2 * (ea - w), W - 2 * w, 2 * (Hc - w)], [xc, 0, 0], 'hole')];
+  sh.push(box([R, W + 10, Hc + 10], [xc, 0, -(Hc + 10) / 2], 'hole')); // open underside
+  sh.push(box([R, W + 10, 2 * Hc + 10], [xs + 0.5 - R / 2, 0, 0], 'hole')); // open back (0.5 mm clear of the frames' step), against the servo bay
+  sh.push(cyl(14, xm, 0, 0.3 * Hc, Hc + 5, 'hole')); // mast opening
+  for (const x of [xm + 12, xm + 20]) for (const y of [-7, 7]) sh.push(box([5, 2.5, 0.65 * Hc], [x, y, 0.775 * Hc], 'hole')); // vent slots
+  // friction tabs: from just outside the frame face (y 17.2) into the wall, on the inside of the rim
+  const tabX = [Math.max(xc - 0.3 * ea, xs + 6), xc + 0.3 * ea];
+  for (const x of tabX) {
+    const yWall = (W / 2 - w / 2) * Math.sqrt(1 - ((x - xc) / (ea - w / 2)) ** 2 - (8 / (Hc - w / 2)) ** 2), y0 = GAP / 2 + T + 0.2;
+    for (const s of [-1, 1]) sh.push(late(box([8, yWall - y0, 8], [x, s * (y0 + yWall) / 2, 4])));
+  }
   return sh;
 }
 
@@ -176,24 +193,26 @@ const printedDefs: Printed[] = [
 export function partSizes(cfg: Cfg): Record<string, V3> {
   const c = validate(cfg), d = dims(c);
   return {
-    'side-frame': [d.Lf, HF, T], 'bearing-bridge': [d.bw, GAP, 6], canopy: [d.Lc, d.W, d.Hc * Math.sqrt(1 - (7 / (0.32 * d.Lc)) ** 2)], // the 14 mm mast opening takes the crest off
+    'side-frame': [d.Lf, HF, T], 'bearing-bridge': [d.bw, GAP, 6], canopy: [d.Lc - 0.5, d.W, d.Hc],
     'boom-clamp': [18, GAP, 14],
     'boom-holder': [30, 16, 14], skid: [d.Ls, 28.5, 5], 'servo-mount': [d.mw, GAP, 4],
   };
 }
 
-/** Main rotor diameter: 2.5x the fuselage width (about 105 mm), flat blades, clear of the canopy. */
-export const rotorDia = (d: { W: number }) => Math.round(2.5 * d.W);
+/** Main rotor diameter (105 mm, typical micro), flat blades, clear of the canopy. */
+export const ROTOR_D = 105;
+/** Rotor head centre: its 12 mm body starts 2 mm above the canopy crest, so the head sits on the mast, not in the canopy. */
+const HEAD_Z = CANOPY_Z + 44 + 2 + 6, SHAFT_Z0 = 26;
 
 function boomLen(c: Cfg) {
-  const d = dims(c), nose = d.xm + 0.08 * d.Lc + d.Lc / 2, xh = nose - d.L + 15, xc = -d.Lf / 2 + 12;
+  const d = dims(c), xh = d.tip - d.L + 15, xc = -d.Lf / 2 + 12;
   return xc + 4 - (xh + 1);
 }
 const boomRange = [150, 220].map((len) => Math.round(boomLen(validate({ len }))));
 
 export function assembly(cfg: Cfg): AssemblyPart[] {
   const c = validate(cfg), d = dims(c), sz = partSizes(c), fz = FRAME_Z0 + HF / 2, xm = d.xm;
-  const nose = xm + 0.08 * d.Lc + d.Lc / 2, xh = nose - d.L + 15, xc = -d.Lf / 2 + 12, xcan = xm + 0.08 * d.Lc;
+  const xh = d.tip - d.L + 15, xc = -d.Lf / 2 + 12, xcan = (d.xs + 0.5 + d.nose) / 2, canTop = CANOPY_Z + d.Hc * Math.sqrt(Math.max(0, 1 - ((d.xs + 0.5 - d.xc) / d.ea) ** 2));
   const out: AssemblyPart[] = [];
   const printed = (pid: string, label: string, material: PartMaterial, position: V3, rotation: V3, explode: V3, extra: Partial<AssemblyPart> = {}) => {
     const key = pid.replace(/-([lr]|\d)$/, ''); // 'side-frame-l' builds from 'side-frame'
@@ -205,7 +224,7 @@ export function assembly(cfg: Cfg): AssemblyPart[] {
   for (const s of [-1, 1]) printed(`side-frame-${s < 0 ? 'r' : 'l'}`, `Side frame (${s < 0 ? 'right' : 'left'})`, 'PETG', [0, s * (GAP / 2 + T / 2), fz], [90, 0, 0], [0, s * 30, 0]);
   printed('bearing-bridge-1', 'Bearing bridge (upper)', 'PETG', [xm, 0, 50 + 3], [0, 0, 0], [0, 0, 24]);
   printed('bearing-bridge-2', 'Bearing bridge (lower)', 'PETG', [xm, 0, 24 + 3], [0, 0, 0], [0, 0, -10]);
-  printed('canopy', 'Canopy', 'PLA', [xcan, 0, 30 + sz.canopy[2] / 2], [0, 0, 0], [0, 0, 40], { joint: { axis: [0, 1, 0], pivot: [xcan - d.Lc / 2, 0, 30], min: -35, max: 0 } });
+  printed('canopy', 'Canopy', 'PLA', [xcan, 0, CANOPY_Z + sz.canopy[2] / 2], [0, 0, 0], [0, 0, 40], { joint: { axis: [0, -1, 0], pivot: [d.xs + 0.5, 0, canTop], min: 0, max: 35 } }); // fold 0 (the viewer's default) = closed; the nose lifts from its top back edge
   printed('boom-clamp', 'Tail boom clamp', 'PETG', [xc, 0, 33], [0, 0, 0], [-20, 0, 0]);
   printed('boom-holder', 'Tail boom holder', 'PETG', [xh, 0, 33], [0, 0, 0], [-30, 0, 0]);
   for (const s of [-1, 1]) printed(`skid-${s < 0 ? 'r' : 'l'}`, `Landing skid (${s < 0 ? 'right' : 'left'})`, 'PETG', [0, s * (GAP / 2 + T + 2.5), 28.5 / 2], [90, 0, 0], [0, s * 40, -10]);
@@ -214,14 +233,14 @@ export function assembly(cfg: Cfg): AssemblyPart[] {
     printed(`servo-mount-${i + 1}`, `Servo mount ${i + 1}`, 'PETG', [cx, 0, fz + 21], [0, 0, 0], [0, 0, 30]);
     bought(`servo-${i + 1}`, `Micro servo ${i + 1} (${c.servoClass} g class, typical)`, [d.s.d, d.s.w, d.s.h], [pcx, 0, fz + 19 - d.s.h / 2], [0, 0, 18]);
   }
-  bought('main-shaft', `Main shaft (${d.shaft} mm) and 2 bearings`, [d.shaft, d.shaft, 46], [xm, 0, 49], [0, 0, 12], { shape: 'cylinder', spin: { axis: [0, 0, 1], rpm: 1500 } });
+  bought('main-shaft', `Main shaft (${d.shaft} mm) and 2 bearings`, [d.shaft, d.shaft, HEAD_Z - SHAFT_Z0], [xm, 0, (HEAD_Z + SHAFT_Z0) / 2], [0, 0, 12], { shape: 'cylinder', spin: { axis: [0, 0, 1], rpm: 1500 } });
   bought('main-motor', 'Main motor (typical 8.5 mm coreless)', [8.5, 8.5, 20], [xm, 0, 14], [0, 0, -20], { shape: 'cylinder' });
-  bought('rotor-head', 'Rotor head (single or coaxial)', [12, 12, 12], [xm, 0, 72], [0, 0, 55], { shape: 'cylinder', spin: { axis: [0, 0, 1], rpm: 1500 } });
-  bought('rotor-blades', 'Rotor blades', [rotorDia(d), 10, 1.5], [xm, 0, 78.5], [0, 0, 70], { prop: { blades: 2, hubMm: 12, pitchIn: 0.1 }, spin: { axis: [0, 0, 1], rpm: 1500 } });
+  bought('rotor-head', 'Rotor head (single or coaxial)', [12, 12, 12], [xm, 0, HEAD_Z], [0, 0, 55], { shape: 'cylinder', spin: { axis: [0, 0, 1], rpm: 1500 } });
+  bought('rotor-blades', 'Rotor blades', [ROTOR_D, 10, 1.5], [xm, 0, HEAD_Z + 6.5], [0, 0, 70], { prop: { blades: 2, hubMm: 12, pitchIn: 0.1 }, spin: { axis: [0, 0, 1], rpm: 1500 } });
   bought('boom', 'Tail boom (4 mm carbon tube, typical)', [4, 4, boomLen(c)], [(xc + 4 + xh + 1) / 2, 0, 33], [-25, 0, 0], { shape: 'cylinder', rotation: [0, 90, 0] });
   bought('tail-motor', 'Tail motor (7 mm coreless, typical)', [7, 7, 16], [xh - 8 + 0, 8 - 1 + 0, 33], [0, 25, 0], { shape: 'cylinder', rotation: [90, 0, 0], spin: { axis: [0, 0, 1], rpm: 5000 } });
   bought('tail-rotor', 'Tail rotor (small, vertical)', [26, 3, 1], [xh - 8, 8 + 8 + 1, 33], [0, 40, 0], { prop: { blades: 2, hubMm: 5, pitchIn: 0.1 }, rotation: [90, 0, 0], spin: { axis: [0, 0, 1], rpm: 5000 } });
-  bought('flight-board', '4-in-1 receiver / flight board (typical 25 x 25 mm)', [25, 25, 6], [-12, 0, 33], [0, 0, 25]);
+  bought('flight-board', '4-in-1 receiver / flight board (typical 25 x 25 mm)', [25, 25, 6], [xm - 17, 0, 33], [0, 0, 25]);
   bought('battery', '1S/2S LiPo battery (typical 35 x 14 x 8 mm)', [35, 14, 8], [-12, 0, 24], [0, 0, -25]);
   return out;
 }
@@ -244,7 +263,7 @@ export const KIT_HELI_KIT = {
   boughtParts: [
     { name: 'Rotor head with blades (single or coaxial)', spec: 'Fits a 2 mm or 3 mm main shaft, blade span about 0.9 x body length', qty: 1, typical: true },
     { name: 'Main motor', spec: '8.5 mm coreless, 1 for a single rotor head, 2 for a coaxial one', qty: 1, typical: true },
-    { name: 'Main shaft', spec: '2 mm or 3 mm steel rod to match the config, about 46 mm', qty: 1, typical: true },
+    { name: 'Main shaft', spec: `2 mm or 3 mm steel rod to match the config, about ${HEAD_Z - SHAFT_Z0} mm`, qty: 1, typical: true },
     { name: 'Shaft bearings', spec: '2x5x2.5 mm (2 mm shaft) or 3x8x3 mm (3 mm shaft)', qty: 2, typical: true },
     { name: 'Tail motor', spec: '7 mm coreless with a small tail rotor', qty: 1, typical: true },
     { name: 'Tail boom tube', spec: `4 mm OD carbon tube, about ${boomRange[0]} to ${boomRange[1]} mm for 150 to 220 mm body length`, qty: 1, typical: true },
