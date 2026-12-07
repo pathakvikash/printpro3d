@@ -57,8 +57,8 @@ const VIEW: Record<string, View> = {
 };
 
 // run=false: demand loop, so the scene draws once (the still pose) and the GPU idles. Transparent: the tile behind sets light/dark.
-export default function HobbyScene({ id, run }: { id: DemoId; run: boolean }) {
-  const v = VIEW[id];
+export default function HobbyScene({ id, run, bare = false }: { id: DemoId; run: boolean; bare?: boolean }) {
+  const v = bare ? { ...VIEW[id], ground: 0 } : VIEW[id]; // bare: no floor disc or contact shadow (the home hero)
   useEffect(() => disposeMaterials, []);
   return (
     <SafeCanvas frameloop={run ? 'always' : 'demand'} dpr={[1, 1.5]} camera={{ position: v.dir, fov: 38 }}>
