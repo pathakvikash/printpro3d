@@ -62,8 +62,11 @@ test('/shop static import graph never reaches three, the CSG or a mesh builder',
 });
 
 test('/drones and /robotics static import graphs never reach three, the CSG or a mesh builder', () => {
-  const { bad, seen } = heavyReached(['app/drones/page.tsx', 'app/robotics/page.tsx', 'components/HobbyPage.tsx']);
+  const { bad, seen } = heavyReached(['app/drones/page.tsx', 'app/robotics/page.tsx', 'components/HobbyPage.tsx', 'components/HobbyDemo.tsx']);
   assert.deepEqual(bad, []);
+  const demo = readFileSync(new URL('../components/HobbyDemo.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(demo, /^import[^;]*from\s+'\.\/HobbyScene'/m); // the animation (three) loads only on tap, via next/dynamic
+  assert.match(demo, /dynamic\(\(\) => import\('\.\/HobbyScene'\)/);
   assert.ok(seen.size > 8, 'the walk found the graph');
 });
 

@@ -54,6 +54,7 @@ const SHOP_CAT: Record<string, ShopCategory> = {
   'motor-mount': 'robotics', 'motor-wheel': 'robotics', 'spacer-set': 'robotics', 'board-case': 'robotics', 'pi-case': 'robotics', 'enclosure-box': 'robotics',
   'spinner-toy': 'toys-hobby', pawn: 'toys-hobby',
   'grid-bin': 'accessories',
+  'multirotor-frame': 'drone-rc', 'sensor-mount': 'robotics', 'robot-finger': 'robotics',
 };
 export const shopCat = (id: string): ShopCategory | null => SHOP_CAT[id] ?? null;
 export const shopCatLabel = (id: string) => SHOP_CATEGORIES.find((c) => c.id === id)?.label ?? id;

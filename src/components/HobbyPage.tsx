@@ -4,7 +4,8 @@
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { TEMPLATES } from '@/lib/templateDefs';
-import { HOBBY_PAGES, SIMULATE_HOVER_HREF, type HobbyTopic } from '@/lib/dronesRobotics';
+import { HOBBY_DEMOS, HOBBY_PAGES, ROBOT_LEVELS, SIMULATE_HOVER_HREF, type HobbyTopic } from '@/lib/dronesRobotics';
+import HobbyDemo from './HobbyDemo';
 import CompleteBuilds from './CompleteBuilds';
 import MotorShelf from './MotorShelf';
 import Icon from './Icon';
@@ -50,7 +51,20 @@ export default function HobbyPage({ topic }: { topic: HobbyTopic }) {
         Made to order in India. You can get the printed part, the 3D file, or both. {copy.honest}
       </p>
 
-      <CompleteBuilds ids={kits} heading={copy.builds} id={`${topic}-builds-h`} />
+      {topic === 'robotics' ? ROBOT_LEVELS.map((l, i) => (
+        <div key={l.title}>
+          <CompleteBuilds ids={l.kits} heading={`${l.title} robots`} id={`robot-level-${i}-h`} />
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{l.blurb}</p>
+        </div>
+      )) : <CompleteBuilds ids={kits} heading={copy.builds} id={`${topic}-builds-h`} />}
+
+      <section aria-labelledby={`${topic}-demo-h`}>
+        <h2 id={`${topic}-demo-h`} className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">{topic === 'drones' ? 'Watch it fly' : 'Watch it move'}</h2>
+        <p className="mt-2 max-w-3xl text-gray-600 dark:text-gray-400">Tap Play demo to see a simple animated model. It loads only when you tap, pauses when off-screen, and shows a still pose if your device asks for reduced motion.</p>
+        <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {HOBBY_DEMOS[topic].map(([id, title, note]) => <HobbyDemo key={id} id={id} title={title} note={note} />)}
+        </ul>
+      </section>
 
       <section aria-labelledby={`${topic}-tpl-h`}>
         <h2 id={`${topic}-tpl-h`} className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">{copy.templates}</h2>
@@ -71,6 +85,7 @@ export default function HobbyPage({ topic }: { topic: HobbyTopic }) {
           {topic === 'drones' && <Link href={SIMULATE_HOVER_HREF} className={secondary}><Icon name="play" />Simulate hover</Link>}
           <Link href="/request" className={secondary}>Describe your idea</Link>
         </div>
+        {topic === 'drones' && <p className="mt-3 text-xs text-gray-600 dark:text-gray-400">Simulate hover opens the builder with the 4-motor plate example and gives an indicative estimate. It does not cover the other layouts above.</p>}
       </section>
     </div>
   );
