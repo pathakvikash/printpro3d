@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
 import ModelViewer from './ModelViewer';
 import QuoteOrder from './QuoteOrder';
 import Icon from './Icon';
+import { shrinkImage } from '@/lib/shrinkImage';
 import { ContactFields, card, input, label, submitBtn } from './ContactFields';
 import { BED_MM, type MeshStats } from '@/lib/quote';
 
 const POLL_MS = 5000;
 const GIVE_UP_MS = 10 * 60 * 1000;
-const MAX_IMG = 5 * 1024 * 1024;
 const MAX_MM = Math.max(BED_MM.x, BED_MM.y, BED_MM.z);
 const secondary =
   'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap py-2.5 px-5 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 font-medium hover:border-indigo-500';
@@ -59,12 +59,10 @@ export default function AiGenerate({ onDesigner, onModel }: { onDesigner: () => 
     setError(null);
     const body = new FormData(e.currentTarget);
     const img = body.get('image');
-    if (mode === 'image' && img instanceof File && (!/\.(png|jpe?g|webp)$/i.test(img.name) || img.size > MAX_IMG)) {
-      return setError('The photo must be png, jpg or webp, up to 5MB.');
-    }
     if (mode === 'text') body.delete('image'); else body.delete('prompt');
     setBusy(true);
     try {
+      if (mode === 'image' && img instanceof File && img.size > 0) body.set('image', await shrinkImage(img));
       const res = await fetch('/api/generate', { method: 'POST', body });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || (res.status === 413 ? 'The photo is too large to send. Try a smaller one.' : res.statusText || 'Request failed'));
@@ -128,8 +126,8 @@ export default function AiGenerate({ onDesigner, onModel }: { onDesigner: () => 
           </div>
         ) : (
           <div>
-            <label htmlFor="image" className={label}>Photo (png, jpg or webp, up to 5MB)</label>
-            <input id="image" name="image" type="file" required accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" className={input} />
+            <label htmlFor="image" className={label}>Photo (any size, we shrink it)</label>
+            <input id="image" name="image" type="file" required accept="image/*" className={input} />
           </div>
         )}
 

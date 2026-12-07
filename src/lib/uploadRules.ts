@@ -36,6 +36,22 @@ export const nameFromBlobPath = (pathname: unknown): string | null =>
     ? pathname.slice(BLOB_PREFIX.length)
     : null;
 
+/** Browser-side image shrinking: long side in px, each shrunk image aims under IMAGE_TARGET bytes; the server refuses more than IMAGE_MAX per image. */
+export const IMAGE_SIDE = 1600;
+export const IMAGE_TARGET = 1024 * 1024;
+export const IMAGE_MAX = 2 * 1024 * 1024;
+/** Largest photo we try to decode in the browser before shrinking. */
+export const IMAGE_PICK_MAX = 30 * 1024 * 1024;
+export const IMAGE_ERR = 'Image must be png, jpg or webp (shrunk to under 2MB automatically)';
+/** Every image request (all images, plus a laser design file) must fit one Vercel body (4.5 MB) with room for the form fields. */
+export const IMAGE_REQUEST_MAX = IDEA_IMAGES_TOTAL + 256 * 1024;
+
+/** Size after scaling w x h so the long side is at most `side` (never enlarges). */
+export const fitSize = (w: number, h: number, side = IMAGE_SIDE): { w: number; h: number } => {
+  const k = Math.min(1, side / Math.max(w, h));
+  return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
+};
+
 /** Error text when the idea-request images (and the laser design file, if any) together would not fit one request, or null. */
 export const imagesTotalProblem = (sizes: number[]): string | null =>
   sizes.reduce((a, b) => a + b, 0) > IDEA_IMAGES_TOTAL ? 'The files are too large together. Use fewer or smaller files.' : null;

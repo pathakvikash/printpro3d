@@ -25,6 +25,7 @@ import { claudeOnPath } from './claudeCli.ts';
 import { EXAMPLES } from './examples.ts';
 import { KINDS, MAX_GROUPED, MAX_SHAPES, MAX_TOTAL_SHAPES, MIN_SIZE, clampCoord, type Shape, type V3 } from './playground.ts';
 import { BED_MM } from './quote.ts';
+import { IMAGE_MAX } from './uploadRules.ts';
 import { buildTemplate } from './templates.ts';
 import { defaultCfg, templateById } from './templateDefs.ts';
 
@@ -42,7 +43,7 @@ export const PRESETS: Record<string, { label: string; baseUrl: string; modelsUrl
 };
 
 export const DESIGN_PROMPT_MAX = 600; // characters of customer text
-export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const IMAGE_MAX_BYTES = IMAGE_MAX;
 
 export type DesignInput = { text: string; image?: { mime: 'image/jpeg' | 'image/png' | 'image/webp'; base64: string } };
 export type HttpRequest = { url: string; headers: Record<string, string>; body: unknown };
