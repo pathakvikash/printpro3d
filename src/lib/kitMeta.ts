@@ -732,7 +732,7 @@ export const KIT_METAS: KitMeta[] = [
 ];
 export const kitMetaPartCount = (k: KitMeta) => k.parts.reduce((n, p) => n + p.qty, 0);
 
-// Which landing (/drones, /robots) a kit belongs to. Kept out of KIT_METAS because shopProducts.test.ts compares that list to the real kits field for field;
+// Which landing (/drones, /robotics) a kit belongs to. Kept out of KIT_METAS because shopProducts.test.ts compares that list to the real kits field for field;
 // drone-rc mixes RC cars with drones and robotics drops car-robot / transformer-kit, so the category cannot decide this.
 export type Featured = 'drones' | 'robots';
 export const KIT_FEATURED: Record<string, Featured> = {

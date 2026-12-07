@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PARTS, partById, partsByCategory, CATEGORY_ORDER } from './parts.ts';
+import { PARTS, partById, partsByCategory, CATEGORY_ORDER, hoverTestHref } from './parts.ts';
 import { MOTORS } from './motors.ts';
 import { partMesh, partBlueprint, partReference, partThumb } from './partModels.ts';
 import { meshStats } from './quote.ts';
@@ -17,6 +17,12 @@ test('catalogue: unique ids, no prices or brands, linked motors by reference', (
   for (const m of MOTORS) { const p = partById(m.id)!; assert.equal(p.source?.url, m.source.url); assert.equal(p.title, m.name); }
   assert.equal(partById('nope'), null);
   assert.ok(partsByCategory('motor').length >= 3);
+});
+
+test('hover sim link only on drone motors, never on wheel gear motors', () => {
+  assert.ok(hoverTestHref('gr2306-buttercutter'));
+  for (const id of ['adafruit-tt-48', 'pololu-n20-hp-50', 'pololu-n20-lp-50']) assert.equal(hoverTestHref(id), null, id);
+  for (const p of PARTS) if (hoverTestHref(p.id)) assert.equal(p.category, 'motor', p.id);
 });
 
 test('every part builds a closed mesh inside its stated envelope, with a blueprint and a thumb', () => {

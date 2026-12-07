@@ -61,6 +61,21 @@ test('/shop static import graph never reaches three, the CSG or a mesh builder',
   assert.ok(seen.size > 8, 'the walk found the graph');
 });
 
+test('/drones and /robotics static import graphs never reach three, the CSG or a mesh builder', () => {
+  const { bad, seen } = heavyReached(['app/drones/page.tsx', 'app/robotics/page.tsx', 'components/HobbyPage.tsx', 'components/HobbyDemo.tsx']);
+  assert.deepEqual(bad, []);
+  const demo = readFileSync(new URL('../components/HobbyDemo.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(demo, /^import[^;]*from\s+'\.\/HobbyScene'/m); // the animation (three) loads only on tap, via next/dynamic
+  assert.match(demo, /dynamic\(\(\) => import\('\.\/HobbyScene'\)/);
+  assert.ok(seen.size > 8, 'the walk found the graph');
+  // and once tapped, no runtime download either: drei's Environment fetches an HDR from a CDN when given preset/files, so the
+  // demos light with local Lightformers only
+  for (const f of ['HobbyScene', 'HobbyKit', 'HobbyDrones', 'HobbyRobots']) {
+    const src = readFileSync(new URL(`../components/${f}.tsx`, import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /\b(preset|files|path)=|https?:\/\/|useGLTF|useTexture|TextureLoader|\.hdr\b/, f);
+  }
+});
+
 // the layout loads CartDrawer on every page, so it counts too
 test('/cart (page, drawer, thumbnails) first load never reaches three, the CSG or a mesh builder', () => {
   const { bad, seen } = heavyReached(['app/cart/page.tsx', 'components/CartPage.tsx', 'components/CartDrawer.tsx', 'components/CartThumb.tsx']);
@@ -84,7 +99,7 @@ test('AI customise panels load only through next/dynamic', () => {
 test('no server page or product-page component builds a mesh while rendering', () => {
   const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const builders = /\b(buildMesh|templateMesh|partMesh|partBlueprint|meshOf|specOf|kitPartMesh)\(/;
-  for (const f of ['app/shop/[id]/page.tsx', 'app/shop/part/[id]/page.tsx', 'app/blueprint/[id]/page.tsx', 'app/page.tsx', 'app/shop/page.tsx', 'app/drones/page.tsx', 'app/robots/page.tsx', 'app/playground/page.tsx', 'components/ProductDetail.tsx', 'components/ShopItem.tsx', 'components/PartDetail.tsx', 'components/ExampleBlueprint.tsx']) {
+  for (const f of ['app/shop/[id]/page.tsx', 'app/shop/part/[id]/page.tsx', 'app/blueprint/[id]/page.tsx', 'app/page.tsx', 'app/shop/page.tsx', 'app/drones/page.tsx', 'app/robotics/page.tsx', 'components/HobbyPage.tsx', 'app/playground/page.tsx', 'components/ProductDetail.tsx', 'components/ShopItem.tsx', 'components/PartDetail.tsx', 'components/ExampleBlueprint.tsx']) {
     assert.doesNotMatch(read(f), builders, f);
   }
   const tpl = read('components/TemplateShop.tsx');
@@ -95,7 +110,7 @@ test('no server page or product-page component builds a mesh while rendering', (
 
 // Google sign-in is server-only and scoped to the admin pages: next-auth must never reach the public routes' static import graphs
 test('next-auth stays out of the home, shop and cart bundles and the root layout', () => {
-  const entries = ['components/ContactFields.tsx', 'components/CartPage.tsx', 'app/page.tsx', 'app/layout.tsx', 'app/shop/page.tsx', 'app/drones/page.tsx', 'app/robots/page.tsx', 'components/Navbar.tsx', ...['ShopRoute', 'ShopOrder', 'HomeShop', 'CartDrawer'].map((f) => `components/${f}.tsx`)];
+  const entries = ['components/ContactFields.tsx', 'components/CartPage.tsx', 'app/page.tsx', 'app/layout.tsx', 'app/shop/page.tsx', 'app/drones/page.tsx', 'app/robotics/page.tsx', 'components/Navbar.tsx', ...['ShopRoute', 'ShopOrder', 'HomeShop', 'CartDrawer'].map((f) => `components/${f}.tsx`)];
   const src = fileURLToPath(new URL('..', import.meta.url));
   const seen = new Set<string>();
   const walk = (file: string) => {
@@ -116,9 +131,9 @@ test('next-auth stays out of the home, shop and cart bundles and the root layout
   assert.ok(seen.size > 20, 'the walk found the graph');
 });
 
-// /drones and /robots: the hero kit (three) loads only through KitHero's next/dynamic, and the landing graphs never reach three statically
-test('/drones and /robots static graphs never reach three, the CSG or a mesh builder', () => {
-  const { bad, seen } = heavyReached(['app/drones/page.tsx', 'app/robots/page.tsx']);
+// /drones and /robotics: the hero kit (three) loads only through KitHero's next/dynamic, and the landing graphs never reach three statically
+test('/drones and /robotics static graphs never reach three, the CSG or a mesh builder', () => {
+  const { bad, seen } = heavyReached(['app/drones/page.tsx', 'app/robotics/page.tsx']);
   assert.deepEqual(bad, []);
   assert.ok(seen.size > 3, 'the walk found the graph');
   const src = readFileSync(new URL('../components/KitHero.tsx', import.meta.url), 'utf8');

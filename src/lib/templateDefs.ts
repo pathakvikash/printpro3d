@@ -140,6 +140,15 @@ export const TEMPLATES: TemplateDef[] = [
     marketLinks: [],
   },
   {
+    id: 'spring-leg-mount', name: 'Spring leg mount (cup and plate)', category: 'drone', material: 'PETG', colour: 'orange',
+    blurb: 'A flat plate with four M3 holes and a cup that holds one end of a coil spring, for a hopping or landing-leg concept. The spring is a bought part: measure its outer diameter and print one test piece first.',
+    fields: [
+      rng('spring', 'Spring outer diameter', 8, 30, 0.5, 16, 'mm', 'Measure your spring; the cup bore adds 0.6 mm of clearance'),
+      rng('depth', 'Cup depth', 6, 20, 1, 10, 'mm', 'How far the spring end sits inside the cup'),
+    ],
+    marketLinks: [],
+  },
+  {
     id: 'landing-gear', name: 'Landing gear skids (pair)', category: 'drone', material: 'TPU', colour: 'black',
     blurb: 'Two skid legs with a bolt pad on top and a flat foot. TPU absorbs hard landings; PETG is stiffer.',
     fields: [
@@ -216,6 +225,35 @@ export const TEMPLATES: TemplateDef[] = [
       sel('drive', 'Centre hole', [['hex12', '12 mm hex drive (typical)'], ['hex17', '17 mm hex drive (typical)'], ['round', 'Round shaft bore']], 'hex12'),
       rng('bore', 'Round bore diameter', 3, 10, 0.5, 5, 'mm', 'Used only with Round shaft bore'),
       rng('od', 'Outer diameter', 50, 120, 5, 70), rng('spokes', 'Spokes', 3, 8, 1, 5, ''),
+    ],
+    marketLinks: [],
+  },
+  {
+    id: 'multirotor-frame', name: 'Multirotor frame (3, 4 or 6 arms)', category: 'drone', material: 'PETG', colour: 'black',
+    blurb: 'A one-piece flat frame with 3, 4 (true X) or 6 arms, a centre plate with 20 x 20 mm stack holes and a motor pad with shaft hole and 4 bolt holes at each arm end. Arm length follows the prop size you pick, so the props clear each other. Motor and stack patterns are typical: check yours. Flight controller, tail servo for a tricopter and all electronics are not included.',
+    fields: [
+      sel('arms', 'Arms', [['3', '3 (tricopter layout)'], ['4', '4 (quad, true X)'], ['6', '6 (hexacopter)']], '4'),
+      sel('prop', 'Largest prop', [['31', '31 mm (whoop)'], ['50.8', '2 inch (50.8 mm)'], ['76.2', '3 inch (76.2 mm)']], '76.2', 'Sets the arm length: neighbouring props keep at least 10 mm between their tips and clear the centre plate'),
+      sel('motor', 'Motor bolt square', [['12', '12 x 12 mm (M2, typical)'], ['16', '16 x 16 mm (M3, typical)']], '12'),
+      rng('t', 'Thickness', 2.5, 5, 0.5, 3),
+    ],
+    marketLinks: [],
+  },
+  {
+    id: 'sensor-mount', name: 'Sensor mount (ultrasonic or single eye)', category: 'robotics', material: 'PETG', colour: 'any',
+    blurb: 'An L bracket that holds a distance sensor on a robot: a front plate with two 16.6 mm round windows 26 mm apart (HC-SR04 class, typical) or one 12 mm window, and a base flange with two M3 holes. Sensor sizes are typical: measure yours.',
+    fields: [
+      sel('sensor', 'Sensor', [['us', 'Ultrasonic, two 16.6 mm eyes (typical)'], ['one', 'Single round eye, 12 mm window (typical)']], 'us'),
+      rng('sp', 'Base hole spacing', 24, 44, 2, 36, 'mm', 'Distance between the two M3 base holes'), rng('t', 'Wall thickness', 3, 5, 0.5, 3),
+    ],
+    marketLinks: [],
+  },
+  {
+    id: 'robot-finger', name: 'Robot finger links (2 or 3 segments)', category: 'robotics', material: 'PETG', colour: 'any',
+    blurb: 'The printed link bars of one articulated finger, laid flat as separate pieces, each with a 3.2 mm pin hole at both ends. Pins, tendon or spring and the servo are not included or designed here: this is the printed part only, so test one finger before making a hand. Order one set per finger.',
+    fields: [
+      sel('seg', 'Segments', [['2', '2 segments'], ['3', '3 segments']], '3'),
+      rng('len', 'Finger length', 60, 100, 5, 80), rng('w', 'Link width', 10, 20, 1, 14),
     ],
     marketLinks: [],
   },

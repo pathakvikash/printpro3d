@@ -342,6 +342,18 @@ function gpsMount(c: Cfg): Built {
   };
 }
 
+// ---- spring leg mount ----
+function springLegMount(c: Cfg): Built {
+  const d = c.spring as number, depth = c.depth as number, T = 3, FLOOR = 3, wall = 3;
+  const cupD = d + 0.6 + 2 * wall, X = Math.max(40, cupD + 20), cupH = FLOOR + depth, o = X / 2 - 4;
+  const sh: Shape[] = [box([X, X, T], [0, 0, T / 2]), cyl(cupD, 0, 0, 0, cupH), cyl(d + 0.6, 0, 0, FLOOR, cupH + 1, 'hole')];
+  for (const x of [-o, o]) for (const y of [-o, o]) sh.push(cyl(3.2, x, y, -1, T + 1, 'hole'));
+  return {
+    shapes: sh, holes: 4, parts: 1,
+    description: `A ${r1(X)} mm square plate, ${T} mm thick, with 4 M3 holes (3.2 mm) near the corners and a ${r1(cupD)} mm round cup, ${r1(cupH)} mm tall, whose ${r1(d + 0.6)} mm bore holds the end of a coil spring about ${r1(d)} mm across for ${r1(depth)} mm, on a ${FLOOR} mm floor. The spring is a bought part: measure yours. Print one test piece first. Suggested material: PETG.`,
+  };
+}
+
 // ---- landing gear ----
 function landingGear(c: Cfg): Built {
   const H = c.height as number, foot = c.foot as number, pad = c.pad as number;
@@ -526,6 +538,70 @@ function wheelHub(c: Cfg): Built {
   };
 }
 
+// ---- multirotor frame (3, 4 or 6 arms) ----
+function multirotorFrame(c: Cfg): Built {
+  const n = Number(c.arms), prop = Number(c.prop), T = c.t as number, sp = Number(c.motor);
+  const GAP = 10, ARM = 8, A0 = 12, PLATE = 44, SHAFT = 6, BOLT = 2.2, PAD = sp === 16 ? 30 : 26;
+  // neighbouring tips keep GAP, and no prop sweeps over the centre plate (the stack): matters for 3 arms
+  const R = Math.max(34, (prop + GAP) / (2 * Math.sin(Math.PI / n)), prop / 2 + PLATE / 2);
+  const sh: Shape[] = [cyl(PLATE, 0, 0, 0, T)];
+  const base = n === 4 ? 45 : n === 3 ? 90 : 0;
+  const pts: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const deg = base + (360 / n) * i, a = (deg * Math.PI) / 180, mid = (A0 + R) / 2;
+    pts.push([R * Math.cos(a), R * Math.sin(a)]);
+    sh.push(rotZ([R - A0, ARM, T - 0.04], [mid * Math.cos(a), mid * Math.sin(a), T / 2], deg), cyl(PAD, R * Math.cos(a), R * Math.sin(a), 0, T));
+  }
+  let holes = 0;
+  for (const [x, y] of pts) {
+    sh.push(cyl(SHAFT, x, y, -1, T + 1, 'hole')); holes++;
+    for (const dx of [-sp / 2, sp / 2]) for (const dy of [-sp / 2, sp / 2]) { sh.push(cyl(BOLT, x + dx, y + dy, -1, T + 1, 'hole')); holes++; }
+  }
+  for (const x of [-10, 10]) for (const y of [-10, 10]) { sh.push(cyl(BOLT, x, y, -1, T + 1, 'hole')); holes++; }
+  return {
+    shapes: sh, holes, parts: 1,
+    description: `A one-piece ${n}-arm frame, ${r1(T)} mm thick: ${n} arms ${ARM} mm wide reach ${r1(R)} mm from the centre so ${r1(prop)} mm props keep at least ${GAP} mm between tips and stay clear of the centre plate. Each arm ends in a ${PAD} mm motor pad with a ${SHAFT} mm shaft hole and 4 ${BOLT} mm bolt holes on a ${sp} x ${sp} mm square. The ${PLATE} mm centre plate has 4 stack holes on 20 x 20 mm. Typical patterns: check your motors and board.`,
+  };
+}
+
+// ---- sensor mount ----
+function sensorMount(c: Cfg): Built {
+  const two = c.sensor === 'us', sp = c.sp as number, t = c.t as number;
+  const W = 52, D = 22, H = 32, wy = -D / 2 + t / 2;
+  const sh: Shape[] = [box([W, D, t], [0, 0, t / 2]), box([W, t, H], [0, wy, H / 2])];
+  if (two) for (const x of [-13, 13]) sh.push(hcylY(16.6, x, wy, 17, t + 2));
+  else sh.push(hcylY(12, 0, wy, 17, t + 2));
+  for (const x of [-sp / 2, sp / 2]) sh.push(cyl(3.2, x, 4, -1, t + 1, 'hole'));
+  const eyes = two ? 2 : 1;
+  return {
+    shapes: sh, holes: eyes + 2, parts: 1,
+    description: `An L bracket ${W} mm wide: a ${H} mm tall front plate ${r1(t)} mm thick with ${eyes === 2 ? 'two 16.6 mm windows 26 mm apart' : 'one 12 mm window'} for the sensor, and a ${D} mm deep base flange with 2 M3 holes (3.2 mm) ${r1(sp)} mm apart.`,
+  };
+}
+
+// ---- robot finger links ----
+function robotFinger(c: Cfg): Built {
+  const nSeg = Number(c.seg), len = c.len as number, w = c.w as number, T = 6, GAP = 6;
+  const f = nSeg === 3 ? [0.45, 0.33, 0.22] : [0.6, 0.4];
+  const Ls = f.map((x) => x * len);
+  const total = Ls.reduce((a, b) => a + b, 0) + GAP * (nSeg - 1);
+  const sh: Shape[] = [];
+  let y = -total / 2;
+  for (const L of Ls) {
+    sh.push(box([w, L, T], [0, y + L / 2, T / 2]));
+    y += L + GAP;
+  }
+  y = -total / 2;
+  for (const L of Ls) {
+    for (const k of [-1, 1]) sh.push(cyl(3.2, 0, y + L / 2 + (k * (L / 2 - 4)), -1, T + 1, 'hole'));
+    y += L + GAP;
+  }
+  return {
+    shapes: sh, holes: 2 * nSeg, parts: nSeg,
+    description: `${nSeg} flat link bars for one finger, ${w} mm wide and ${T} mm thick, ${Ls.map(r1).join(', ')} mm long (about ${r1(len)} mm of finger in all), with a 3.2 mm pin hole 4 mm from each end.`,
+  };
+}
+
 const BUILDERS: Record<string, (c: Cfg) => Built> = {
   'enclosure-box': enclosureBox,
   'board-case': boardCase,
@@ -539,6 +615,7 @@ const BUILDERS: Record<string, (c: Cfg) => Built> = {
   'drone-camera-mount': droneMount,
   'gps-antenna-mount': gpsMount,
   'landing-gear': landingGear,
+  'spring-leg-mount': springLegMount,
   'prop-guard': propGuard,
   'fpv-frame-3in': fpvFrame,
   'rc-bumper': rcBumper,
@@ -547,6 +624,9 @@ const BUILDERS: Record<string, (c: Cfg) => Built> = {
   'robot-chassis': robotChassis,
   'robot-gripper': gripper,
   'wheel-hub': wheelHub,
+  'multirotor-frame': multirotorFrame,
+  'sensor-mount': sensorMount,
+  'robot-finger': robotFinger,
 };
 
 /** The shapes and the facts for one config. cfg must already be normalised (normalizeCfg). */

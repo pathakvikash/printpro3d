@@ -12,7 +12,7 @@ import { useAccountUser } from '@/lib/sessionClient';
 
 const LINKS = [
   { href: '/drones', label: 'Drones' },
-  { href: '/robots', label: 'Robots' },
+  { href: '/robotics', label: 'Robotics' },
   { href: '/shop', label: 'Shop' },
   { href: '/playground', label: 'Playground' },
   { href: '/laser', label: 'Laser cutting' },

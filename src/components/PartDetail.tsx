@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Icon from './Icon';
 import Link from 'next/link';
 import { KITS, kitsUsingPart } from '@/lib/kits';
-import { CATEGORY_LABEL, LIPO_NOTE, REFERENCE_BADGE, isSourcedMotor, type Part } from '@/lib/parts';
+import { CATEGORY_LABEL, LIPO_NOTE, REFERENCE_BADGE, hoverTestHref, type Part } from '@/lib/parts';
 import { partReference, partShapes } from '@/lib/partModels';
 import { buildOffThread } from '@/lib/buildOffThread';
 import { BackToShop, CardActions, SpecRows } from './ShopParts';
@@ -52,7 +52,7 @@ export default function PartDetail({ part }: { part: Part }) {
           {part.category === 'battery' && <p role="note" className="rounded-lg bg-amber-50 p-2 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-100">{LIPO_NOTE}</p>}
           <div className="flex gap-3"><CardActions kind="part" id={part.id} secondaryHref="#part-specs" /></div>
           <p className="text-xs text-gray-500 dark:text-gray-400">Available from us — enquire for price. We reply with availability and the next steps.</p>
-          {isSourcedMotor(part.id) && <Link href="/playground?mode=build&example=drone-plate&sim=1" aria-label="Test it in Build" title="Test it in Build" className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"><Icon name="play" className="h-4 w-4" />Test</Link>}
+          {hoverTestHref(part.id) && <Link href={hoverTestHref(part.id)!} aria-label="Test hover in the builder" title="Test hover in the builder" className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"><Icon name="play" className="h-4 w-4" />Test</Link>}
         </aside>
       </div>
       {kits.length > 0 && (
