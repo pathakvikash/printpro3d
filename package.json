@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/precompute-meshes.ts || echo precompute failed, meshes build at runtime",
+    "prebuild": "node scripts/precompute-meshes.ts || echo precompute failed, meshes build at runtime; node scripts/posters.ts || echo posters failed, cards show an icon tile",
     "build": "next build",
     "start": "next start",
     "lint": "eslint src scripts",

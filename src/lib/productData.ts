@@ -116,3 +116,20 @@ export function shopProducts() {
     items: summaries(shopVisible(CATALOG).map((c) => c.id)),
   };
 }
+
+/** Build-step mesh keys of a product's printed parts (distinct), for the poster script. */
+export function meshKeys(id: string): string[] {
+  const k = kitById(id), t = templateById(id), c = CATALOG.find((x) => x.id === id);
+  const keys: string[] = [];
+  if (t) keys.push(shapesKey(buildTemplate(t, normalizeCfg(t, defaultCfg(t))).shapes, true));
+  else if (c) { const ex = exampleById(c.exampleId); if (ex) keys.push(shapesKey(ex.shapes, false)); }
+  else if (k) {
+    for (const i of k.items) {
+      const tt = templateById(i.templateId);
+      if (isKitKey(i.templateId)) keys.push(kitKey(i.templateId, i.config));
+      else if (tt) keys.push(shapesKey(buildTemplate(tt, normalizeCfg(tt, i.config)).shapes, true));
+    }
+  }
+  return [...new Set(keys)];
+}
+export const productIds = () => [...shopVisible(KITS), ...shopVisible(TEMPLATES), ...shopVisible(CATALOG)].map((x) => x.id);
