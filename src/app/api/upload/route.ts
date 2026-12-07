@@ -10,10 +10,10 @@ export const maxDuration = 60; // seconds: parsing a large mesh takes a while
 export async function POST(request: Request) {
   const slow = await limited(request, 'upload');
   if (slow) return slow;
-  // reject oversized bodies before reading them (200MB + 1MB multipart slack)
+  // reject oversized bodies before reading them (size cap + 1MB multipart slack)
   const len = request.headers.get('content-length');
   if (len === null || !(Number(len) <= MAX_SIZE + 1024 * 1024)) {
-    return NextResponse.json({ error: 'File too large. Maximum size: 200MB' }, { status: 413 });
+    return NextResponse.json({ error: `File too large. Maximum size: ${MAX_SIZE / 1024 / 1024}MB` }, { status: 413 });
   }
   try {
     const formData = await request.formData();
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     }
 
     if (file.size > MAX_SIZE) {
-      return NextResponse.json({ error: 'File too large. Maximum size: 200MB' }, { status: 413 });
+      return NextResponse.json({ error: `File too large. Maximum size: ${MAX_SIZE / 1024 / 1024}MB` }, { status: 413 });
     }
 
     const bytes = await file.arrayBuffer();

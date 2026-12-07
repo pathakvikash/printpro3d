@@ -13,18 +13,20 @@ export async function POST(request: Request) {
     const slow = await limited(request, 'upload'); // same per-IP hourly cap as POST /api/upload
     if (slow) return slow;
   }
+  let refused: string | undefined; // our own validation message, safe to show
   try {
     const json = await handleUpload({
       body,
       request,
       onBeforeGenerateToken: async (pathname) => {
         // the browser picks the name, so it must be exactly uploads/<random name with an allowed extension>
-        if (!nameFromBlobPath(pathname)) throw new Error(`Invalid file name. Allowed: ${ALLOWED_EXTS.join(', ')}`);
+        if (!nameFromBlobPath(pathname)) throw new Error((refused = `Invalid file name. Allowed: ${ALLOWED_EXTS.join(', ')}`));
         return { maximumSizeInBytes: MAX_UPLOAD, addRandomSuffix: false, allowOverwrite: false };
       },
     });
     return NextResponse.json(json);
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Upload failed' }, { status: 400 });
+    console.error('Blob token error:', e);
+    return NextResponse.json({ error: refused ?? 'Upload failed' }, { status: 400 });
   }
 }

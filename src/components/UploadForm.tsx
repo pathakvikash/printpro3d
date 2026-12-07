@@ -207,7 +207,7 @@ export default function UploadForm({ initialFile, onQuote, idle, preselect }: { 
               {dragOver ? 'Drop your file here' : 'Drag & drop your 3D model'}
             </p>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              or click to browse &middot; STL, OBJ, GLB, 3MF (max 200MB)
+              or click to browse &middot; STL, OBJ, GLB, 3MF (max 100MB)
             </p>
           </div>
         </div>

@@ -45,7 +45,7 @@ export async function finalizeUpload(name: unknown, originalName: unknown, deps:
   if (await deps.exists(`${name}.stats.json`)) return { status: 409, body: { error: 'Already finalized' } };
   const buffer = await deps.read(name);
   if (!buffer) return { status: 404, body: { error: 'Upload not found. Please try again.' } };
-  const bad = buffer.length === 0 ? 'The file is empty' : buffer.length > MAX_UPLOAD ? 'File too large. Maximum size: 200MB' : fileProblem(name, buffer.length);
+  const bad = buffer.length === 0 ? 'The file is empty' : buffer.length > MAX_UPLOAD ? `File too large. Maximum size: ${MAX_UPLOAD / 1024 / 1024}MB` : fileProblem(name, buffer.length);
   if (bad) {
     await deps.remove(name).catch(() => {});
     return { status: buffer.length > MAX_UPLOAD ? 413 : 400, body: { error: bad } };

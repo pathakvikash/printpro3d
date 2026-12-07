@@ -57,3 +57,22 @@ test('design edits and suggestions have their own buckets, so they never use up 
   for (const f of designRoutes) assert.doesNotMatch(readFileSync(path.join(api, 'designs', f), 'utf8'), /limited\(request, 'submit'\)/, f);
   assert.doesNotMatch(readFileSync(path.join(api, 'suggest/route.ts'), 'utf8'), /limited\(request, 'ai'\)/);
 });
+
+test('store failure: AI and upload buckets fail closed (503), low-risk ones fail open, failOpen overrides', async () => {
+  const saved = process.env.DATA_DIR;
+  const { writeFileSync } = await import('node:fs');
+  const broken = path.join(process.env.DATA_DIR!, 'not-a-folder');
+  writeFileSync(broken, 'x'); // a file where the ratelimit folder must go: every write fails
+  process.env.DATA_DIR = broken;
+  const log = console.error;
+  console.error = () => {};
+  try {
+    for (const b of ['ai', 'upload', 'suggest'] as const) assert.equal((await limited(req('5.5.5.5'), b))?.status, 503, b);
+    for (const b of ['submit', 'design'] as const) assert.equal(await limited(req('5.5.5.5'), b), null, b);
+    assert.equal(await limited(req('5.5.5.5'), 'ai', true), null);
+    assert.equal((await limited(req('5.5.5.5'), 'submit', false))?.status, 503);
+  } finally {
+    console.error = log;
+    process.env.DATA_DIR = saved;
+  }
+});

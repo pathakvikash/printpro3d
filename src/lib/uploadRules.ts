@@ -1,6 +1,7 @@
 // Pure upload rules shared by the upload routes, the direct-to-Blob flow and the browser. No fs, no React, no store.
 export const ALLOWED_EXTS = ['.stl', '.obj', '.glb', '.gltf', '.3mf'];
-export const MAX_UPLOAD = 200 * 1024 * 1024;
+/** Biggest model we accept; same 100 MB ceiling the AI-model download uses (aiPoll.ts). Also the max size of a Blob upload token. */
+export const MAX_UPLOAD = 100 * 1024 * 1024;
 /** Files above this go straight to Blob (Vercel rejects request bodies over 4.5 MB); the rest use POST /api/upload. */
 export const DIRECT_MIN = 4 * 1024 * 1024;
 /** Idea-request images must fit one 4.5 MB body: 3 images, 4 MB in all (the rest is form fields). */
@@ -14,7 +15,7 @@ export const extOf = (name: string): string => {
 /** Why a file (name + byte size) is refused, or null. */
 export function fileProblem(name: string, size: number): string | null {
   if (!ALLOWED_EXTS.includes(extOf(name))) return `Invalid file type. Allowed: ${ALLOWED_EXTS.join(', ')}`;
-  if (size > MAX_UPLOAD) return 'File too large. Maximum size: 200MB';
+  if (size > MAX_UPLOAD) return `File too large. Maximum size: ${MAX_UPLOAD / 1024 / 1024}MB`;
   return null;
 }
 

@@ -97,7 +97,12 @@ export async function POST(request: Request) {
       provisional,
       currency: CURRENCY,
     };
-    await putJson('orders', `${id}.json`, order);
+    try {
+      await putJson('orders', `${id}.json`, order);
+    } catch (e) {
+      console.error('Order save failed:', e); // storage errors can name buckets and tokens: never send them to the browser
+      return NextResponse.json({ error: 'Could not save your order. Please try again.' }, { status: 500 });
+    }
     await indexAdd(user, { type: 'order', id, createdAt: order.createdAt }).catch(() => {});
     for (const l of lines) if (l.kind === 'design' && l.project) await markOrdered(l.project).catch(() => {});
     await notifyNewOrder(order); // never throws; the order is already saved
