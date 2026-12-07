@@ -1,5 +1,5 @@
 // Body of /drones and /robotics (server component): intro, group chips, kit cards and compare table, configurable parts, electronics, demos.
-// Cards are the shared ProductCard (static poster, spec line, server from price); no 3D loads until a demo's Play is tapped.
+// Cards are the shared ProductCard (static poster, spec line, server from price); a demo's 3D loads only when its tile scrolls into view.
 import Link from 'next/link';
 import { HOBBY_DEMOS, HOBBY_PAGES, ROBOT_LEVELS, SIMULATE_HOVER_HREF, type HobbyTopic } from '@/lib/dronesRobotics';
 import type { ProductSummary } from '@/lib/productData';
@@ -33,10 +33,10 @@ export default function HobbyPage({ topic, kits, templates }: { topic: HobbyTopi
   const inLevels = new Set(topic === 'robotics' ? ROBOT_LEVELS.flatMap((l) => l.templates ?? []) : []);
   const tById = new Map(templates.map((t) => [t.id, t]));
   const chips = [
+    { href: `#${topic}-demo`, label: 'Demos' },
     { href: `#${topic}-kits`, label: 'Kits', count: kits.length },
     { href: `#${topic}-tpl`, label: 'Configurable parts', count: templates.length },
     { href: '#parts-h', label: 'Electronics' },
-    { href: `#${topic}-demo`, label: 'Demos' },
   ];
 
   return (
@@ -45,6 +45,14 @@ export default function HobbyPage({ topic, kits, templates }: { topic: HobbyTopi
         <p className="max-w-3xl text-gray-700 dark:text-gray-300">Made to order in India. You can get the printed part, the 3D file, or both. {copy.honest}</p>
         <ChipLinks items={chips} label="Jump to a group" />
       </div>
+
+      <section id={`${topic}-demo`} aria-labelledby={`${topic}-demo-h`} className="scroll-mt-24 space-y-6">
+        <SectionHead id={`${topic}-demo-h`} eyebrow="Demos" title={topic === 'drones' ? 'Watch it fly' : 'Watch it move'} lead="A simple animated model. It starts when it scrolls into view, stops when it leaves, pauses when the tab is hidden, and shows a still pose if your device asks for reduced motion. Pause any of them with its button." />
+        <DemoBadge />
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {HOBBY_DEMOS[topic].map(([id, title, note]) => <HobbyDemo key={id} id={id} title={title} note={note} />)}
+        </ul>
+      </section>
 
       <section id={`${topic}-kits`} aria-labelledby={`${topic}-kits-h`} className="scroll-mt-24 space-y-6">
         <SectionHead id={`${topic}-kits-h`} eyebrow="Kits" title={copy.builds} lead="Every printed part, ready to assemble. Electronics are listed separately and not included." />
@@ -68,14 +76,6 @@ export default function HobbyPage({ topic, kits, templates }: { topic: HobbyTopi
       </section>
 
       <MotorShelf categories={partCategories} />
-
-      <section id={`${topic}-demo`} aria-labelledby={`${topic}-demo-h`} className="scroll-mt-24 space-y-6">
-        <SectionHead id={`${topic}-demo-h`} eyebrow="Demos" title={topic === 'drones' ? 'Watch it fly' : 'Watch it move'} lead="A simple animated model. It loads only when you tap Play, pauses off-screen, and shows a still pose if your device asks for reduced motion." />
-        <DemoBadge />
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {HOBBY_DEMOS[topic].map(([id, title, note]) => <HobbyDemo key={id} id={id} title={title} note={note} />)}
-        </ul>
-      </section>
 
       <section aria-labelledby={`${topic}-cta-h`} className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-950">
         <h2 id={`${topic}-cta-h`} className="text-xl font-semibold text-gray-900 dark:text-white">Design your own</h2>
