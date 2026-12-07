@@ -2,16 +2,16 @@
 // No prices, no cart, no stock. The sourced motors keep their citation and the 'Test it in Build' link.
 import Link from 'next/link';
 import Icon from './Icon';
-import { CATEGORY_LABEL, CATEGORY_ORDER, PARTS, REFERENCE_BADGE, isSourcedMotor } from '@/lib/parts';
+import { CATEGORY_LABEL, CATEGORY_ORDER, PARTS, REFERENCE_BADGE, isSourcedMotor, type PartCategory } from '@/lib/parts';
 import PartThumb from './PartThumb';
 import { CardActions } from './ShopParts';
 
-export default function MotorShelf() {
+export default function MotorShelf({ categories }: { categories?: PartCategory[] } = {}) {
   return (
     <section aria-labelledby="parts-h" className="mt-10 border-t border-gray-200 pt-6 dark:border-gray-800">
       <h2 id="parts-h" className="text-xl font-semibold text-gray-900 dark:text-white">Electronics &amp; parts</h2>
       <p className="mt-1 max-w-3xl text-sm text-gray-600 dark:text-gray-400">The motors, props, boards and hardware our kits are designed around. Available from us — enquire for price. Each page has a reference 3D model and a blueprint, so you can check the sizes first.</p>
-      {CATEGORY_ORDER.map((c) => {
+      {CATEGORY_ORDER.filter((c) => !categories || categories.includes(c)).map((c) => {
         const list = PARTS.filter((p) => p.category === c);
         return list.length > 0 && (
           <div key={c} className="mt-5">
