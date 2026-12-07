@@ -28,9 +28,9 @@ test('every shop category has at least one item', () => {
 });
 test('the shop lists 9 new parts and 15 kits per their categories (counts)', () => {
   const count = (c: string) => shopVisible(TEMPLATES).filter((t) => shopCat(t.id) === c).length;
-  assert.equal(shopVisible(TEMPLATES).length, 17); // 7 older shop templates + 9 new + the 3 inch frame
-  assert.equal(count('drone-rc'), 8);
-  assert.equal(count('robotics'), 8);
+  assert.equal(shopVisible(TEMPLATES).length, 20); // 7 older shop templates + 9 new + the 3 inch frame
+  assert.equal(count('drone-rc'), 9);
+  assert.equal(count('robotics'), 10);
   assert.equal(count('accessories'), 1);
   assert.deepEqual(KITS.map((k) => shopCat(k.id)), ['drone-rc', 'robotics', 'drone-rc', 'drone-rc', 'toys-hobby', 'robotics', 'smart-home', 'drone-rc', 'robotics', 'robotics', 'robotics', 'drone-rc', 'robotics', 'drone-rc', 'robotics', 'toys-hobby']);
   for (const id of ['gps-antenna-mount', 'landing-gear', 'prop-guard', 'rc-bumper', 'battery-tray', 'servo-bracket', 'robot-chassis', 'robot-gripper', 'wheel-hub']) assert.ok(shopCat(id), id);

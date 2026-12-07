@@ -25,8 +25,9 @@ function Thumb({ kit }: { kit: KitMeta }) {
     return () => { on = false; io.disconnect(); };
   }, [mod]);
   return (
-    <span ref={ref} aria-hidden className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-indigo-50 text-indigo-500 dark:bg-indigo-500/10 dark:text-indigo-300">
+    <span ref={ref} aria-hidden className="relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 overflow-hidden bg-indigo-50 text-indigo-500 dark:bg-indigo-500/10 dark:text-indigo-300">
       <Icon name="cube" className="h-12 w-12" />
+      <span className="text-xs font-medium">Loading 3D preview…</span>
       {mod && <span className="absolute inset-0 bg-white dark:bg-gray-900"><mod.KitThumbById id={kit.id} /></span>}
     </span>
   );
@@ -34,11 +35,12 @@ function Thumb({ kit }: { kit: KitMeta }) {
 
 const ORDERED = KIT_METAS.filter((k) => k.hasAssembly).map((k, i) => ({ k, i })).sort((a, b) => rank(a.k) - rank(b.k) || a.i - b.i).map((x) => x.k);
 
-export default function CompleteBuilds({ limit, id = 'builds-h', anchor }: { limit?: number; id?: string; anchor?: string }) {
-  const kits = ORDERED.slice(0, limit);
+// ids: only these kits, in that order (the /drones and /robotics pages); heading replaces the default title
+export default function CompleteBuilds({ limit, id = 'builds-h', anchor, ids, heading = 'Complete builds you can print' }: { limit?: number; id?: string; anchor?: string; ids?: string[]; heading?: string }) {
+  const kits = ids ? ids.flatMap((i) => ORDERED.filter((k) => k.id === i)) : ORDERED.slice(0, limit);
   return (
     <section id={anchor} aria-labelledby={id} className="scroll-mt-20">
-      <h2 id={id} className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">Complete builds you can print</h2>
+      <h2 id={id} className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">{heading}</h2>
       <p className="mt-2 text-gray-600 dark:text-gray-400">Every printed part, ready to assemble. Electronics listed separately.</p>
       <ul className="-mx-4 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
         {kits.map((k, i) => (

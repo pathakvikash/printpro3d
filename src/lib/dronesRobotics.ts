@@ -1,0 +1,47 @@
+// Which kits, templates and bought parts belong on /drones and /robotics. Pure ids (no geometry), so both routes stay light.
+// dronesRobotics.test.ts checks every id exists and is shown in the shop.
+import type { PartCategory } from './parts.ts';
+
+export type HobbyTopic = 'drones' | 'robotics';
+export type DemoId = 'quad' | 'cinewhoop' | 'tri' | 'hex' | 'plane' | 'biped' | 'quadruped' | 'arm' | 'hand' | 'rover' | 'pet';
+
+/** robotics kits grouped by level; /drones has no levels */
+export const ROBOT_LEVELS: { title: string; blurb: string; kits: string[] }[] = [
+  { title: 'Pet and toy', blurb: 'Desk pets and transformable toys: the easiest place to start.', kits: ['desk-pet', 'stack-chan', 'transformer-kit', 'car-robot', 'rolling-companion-kit'] },
+  { title: 'Hobby', blurb: 'Wheeled rovers and RC cars you drive.', kits: ['rover-kit', 'rc-car', 'open-rc-car'] },
+  { title: 'Advanced', blurb: 'Walking robots and a six-axis arm: many servos, careful assembly.', kits: ['robot-dog', 'humanoid-biped', 'so101-arm'] },
+];
+
+// demo: [id, title, honest note]; each is a "Play demo" animation, never a flight or load test
+export const HOBBY_DEMOS: Record<HobbyTopic, [DemoId, string, string][]> = {
+  drones: [
+    ['quad', 'FPV racing and freestyle quad', 'Prints for the 3 inch class (76.2 mm props) from the frame template or the FPV 3-inch kit. Simulate hover in the builder covers the 4-motor plate example only.'],
+    ['cinewhoop', 'Cinewhoop (ducted)', 'The 65/75 mm whoop kit has ducts around 31 mm props. No flight simulation for it yet.'],
+    ['tri', 'Tricopter layout', 'Three arms from the multirotor frame template. The tail-tilt servo is not part of the print. No flight simulation for this layout.'],
+    ['hex', 'Hexacopter layout', 'Six arms from the multirotor frame template, up to 3 inch props to fit our 220 mm bed. No flight simulation for this layout.'],
+    ['plane', 'Fixed-wing glide', 'Animation only: we do not offer a fixed-wing kit or template yet. Describe one in the AI chat or on the idea form and we will say if it is printable.'],
+  ],
+  robotics: [
+    ['pet', 'Desk pet', 'Wags and looks around. Kits: Sesame desk pet and Stack-chan.'],
+    ['rover', 'Wheeled rover', 'Drives a loop. Rover kit, RC cars, wheel and chassis templates. We have no tracked chassis yet.'],
+    ['biped', 'Biped walker', 'A cyclic joint gait. Small biped humanoid kit. A walking robot needs tuning on your own servos.'],
+    ['quadruped', 'Quadruped walker', 'Diagonal trot. Quadruped robot dog kit.'],
+    ['arm', 'Robot arm, pick and place', 'Picks a block up and puts it down on the other side, in a loop. 6-axis arm kit (SO-101).'],
+    ['hand', 'Robotic hand', 'Fingers curl around a ball. The finger template prints the link bars of one finger; pins, tendon and servo are yours.'],
+  ],
+};
+
+export const HOBBY_PAGES: Record<HobbyTopic, { kits: string[]; templates: string[]; partCategories: PartCategory[] }> = {
+  drones: {
+    kits: ['whoop-kit', 'heli-kit', 'pocket-drone', 'fpv-3in-kit'],
+    templates: ['multirotor-frame', 'fpv-frame-3in', 'drone-camera-mount', 'motor-mount', 'prop-guard', 'landing-gear', 'battery-tray', 'gps-antenna-mount'],
+    partCategories: ['motor', 'prop', 'fc-esc', 'camera', 'gps', 'battery'],
+  },
+  robotics: {
+    kits: ROBOT_LEVELS.flatMap((l) => l.kits),
+    templates: ['robot-finger', 'robot-gripper', 'servo-bracket', 'sensor-mount', 'motor-wheel', 'motor-mount', 'robot-chassis', 'spacer-set', 'rc-bumper'],
+    partCategories: ['gearmotor', 'servo', 'board', 'wheel', 'hardware'],
+  },
+};
+
+export const SIMULATE_HOVER_HREF = '/playground?mode=build&example=drone-plate&sim=1';

@@ -2,16 +2,16 @@
 // No prices, no cart, no stock. The sourced motors keep their citation and the 'Test it in Build' link.
 import Link from 'next/link';
 import Icon from './Icon';
-import { CATEGORY_LABEL, CATEGORY_ORDER, PARTS, REFERENCE_BADGE, isSourcedMotor } from '@/lib/parts';
+import { CATEGORY_LABEL, CATEGORY_ORDER, PARTS, REFERENCE_BADGE, hoverTestHref, type PartCategory } from '@/lib/parts';
 import PartThumb from './PartThumb';
 import { CardActions } from './ShopParts';
 
-export default function MotorShelf() {
+export default function MotorShelf({ categories }: { categories?: PartCategory[] } = {}) {
   return (
     <section aria-labelledby="parts-h" className="mt-10 border-t border-gray-200 pt-6 dark:border-gray-800">
       <h2 id="parts-h" className="text-xl font-semibold text-gray-900 dark:text-white">Electronics &amp; parts</h2>
       <p className="mt-1 max-w-3xl text-sm text-gray-600 dark:text-gray-400">The motors, props, boards and hardware our kits are designed around. Available from us — enquire for price. Each page has a reference 3D model and a blueprint, so you can check the sizes first.</p>
-      {CATEGORY_ORDER.map((c) => {
+      {CATEGORY_ORDER.filter((c) => !categories || categories.includes(c)).map((c) => {
         const list = PARTS.filter((p) => p.category === c);
         return list.length > 0 && (
           <div key={c} className="mt-5">
@@ -28,7 +28,7 @@ export default function MotorShelf() {
                       {p.source?.url ? <>Source: <a href={p.source.url} target="_blank" rel="noopener noreferrer" className="relative z-10 text-indigo-600 underline dark:text-indigo-400">{p.source.label}</a></> : p.source ? `Source: ${p.source.label}` : REFERENCE_BADGE}
                     </p>
                     <p className="w-fit rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-200">Price on request</p>
-                    {isSourcedMotor(p.id) && <Link href="/playground?mode=build&example=drone-plate&sim=1" aria-label="Test it in Build" title="Test it in Build" className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap relative z-10 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"><Icon name="play" className="h-4 w-4" />Test</Link>}
+                    {hoverTestHref(p.id) && <Link href={hoverTestHref(p.id)!} aria-label="Test hover in the builder" title="Test hover in the builder" className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap relative z-10 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"><Icon name="play" className="h-4 w-4" />Test</Link>}
                     <div className="relative z-10 mt-1 flex gap-2"><CardActions kind="part" id={p.id} /></div>
                   </div>
                 </li>

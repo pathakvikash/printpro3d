@@ -143,5 +143,7 @@ export const PARTS: Part[] = [...GENERIC.slice(0, 1), ...MOTORS.filter((m) => LI
 const byId = new Map(PARTS.map((x) => [x.id, x]));
 export const partById = (id: unknown): Part | null => (typeof id === 'string' ? byId.get(id) ?? null : null);
 export const partsByCategory = (c: PartCategory): Part[] => PARTS.filter((x) => x.category === c);
-/** True for the motors that come from motors.ts: they keep their citation and their 'Test it in Build' link. */
+/** True for the motors that come from motors.ts: they keep their citation. */
 export const isSourcedMotor = (id: string) => id in LINKED;
+/** The builder's hover simulation link, only for sourced drone motors (a wheel gear motor has nothing to hover). */
+export const hoverTestHref = (id: string): string | null => (isSourcedMotor(id) && byId.get(id)?.category === 'motor' ? '/playground?mode=build&example=drone-plate&sim=1' : null);
