@@ -14,7 +14,7 @@ import { money } from './ContactFields';
 import { SaveButton } from './CartDrawer';
 import { useCart } from './CartProvider';
 import { TEMPLATES } from '@/lib/templateDefs';
-import { KIT_METAS } from '@/lib/kitMeta';
+import { VISIBLE_KIT_METAS } from '@/lib/kitMeta';
 import { ComingSoon, KitCardLight, TemplateCardLight } from './ShopCards';
 import { CardActions, CardFrame, chipClass, useAdded, useReduceMotion } from './ShopParts';
 
@@ -120,9 +120,9 @@ export default function ShopOrder({ onWholesale, limit }: { onWholesale: () => v
     (cat === 'all' || cats === cat) && (!needle || text.join(' ').toLowerCase().includes(needle));
   // templates are shown on /shop; the home page (limit) keeps showing the fixed parts
   const tpls = limit === undefined ? shopVisible(TEMPLATES).filter((t) => match(shopCat(t.id) ?? '', t.name, t.blurb, t.material, shopCatLabel(shopCat(t.id) ?? ''))) : [];
-  const kits = limit === undefined ? KIT_METAS.filter((k) => match(k.category, k.title, k.blurb, 'kit', shopCatLabel(k.category))) : [];
+  const kits = limit === undefined ? VISIBLE_KIT_METAS.filter((k) => match(k.category, k.title, k.blurb, 'kit', shopCatLabel(k.category))) : [];
   const shown = PRODUCT_CARDS.filter((p) => match(shopCat(p.item.id) ?? '', p.item.name, p.item.description, p.item.material, shopCatLabel(shopCat(p.item.id) ?? ''))).slice(0, limit);
-  const chips = [{ id: 'all', label: 'All' }, ...SHOP_CATEGORIES.filter((c) => PRODUCT_CARDS.some((p) => shopCat(p.item.id) === c.id) || KIT_METAS.some((k) => k.category === c.id) || TEMPLATES.some((t) => shopCat(t.id) === c.id))];
+  const chips = [{ id: 'all', label: 'All' }, ...SHOP_CATEGORIES.filter((c) => PRODUCT_CARDS.some((p) => shopCat(p.item.id) === c.id) || VISIBLE_KIT_METAS.some((k) => k.category === c.id) || TEMPLATES.some((t) => shopCat(t.id) === c.id))];
   const live = new Set(visible.slice(0, MAX_CANVASES));
 
   return (

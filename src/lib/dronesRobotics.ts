@@ -1,15 +1,18 @@
 // Which kits, templates and bought parts belong on /drones and /robotics. Pure ids (no geometry), so both routes stay light.
 // dronesRobotics.test.ts checks every id exists and is shown in the shop.
 import type { PartCategory } from './parts.ts';
+import { shopCat } from './catalog.ts';
+
+const shown = (ids: string[]) => ids.filter((id) => shopCat(id)); // third-party kits are hidden (catalog.ts HIDDEN_KITS)
 
 export type HobbyTopic = 'drones' | 'robotics';
 export type DemoId = 'quad' | 'cinewhoop' | 'tri' | 'hex' | 'plane' | 'biped' | 'quadruped' | 'arm' | 'hand' | 'rover' | 'pet' | 'jumper' | 'writer' | 'wheel' | 'treatball' | 'boat' | 'catapult' | 'spinner' | 'marble';
 
 /** robotics kits grouped by level; /drones has no levels */
 export const ROBOT_LEVELS: { title: string; blurb: string; kits: string[]; templates?: string[]; link?: { href: string; label: string } }[] = [
-  { title: 'Pet and toy', blurb: 'Desk pets and transformable toys: the easiest place to start.', kits: ['desk-pet', 'stack-chan', 'transformer-kit', 'car-robot', 'rolling-companion-kit'] },
-  { title: 'Hobby', blurb: 'Wheeled rovers and RC cars you drive.', kits: ['rover-kit', 'rc-car', 'open-rc-car'], link: { href: '/shop?cat=boats', label: 'RC boat hulls and pool boats are in the shop under Boats' } },
-  { title: 'Advanced', blurb: 'Walking robots and a six-axis arm: many servos, careful assembly.', kits: ['robot-dog', 'humanoid-biped', 'so101-arm'], templates: ['robot-hand', 'writing-arm'] },
+  { title: 'Pet and toy', blurb: 'Desk pets and transformable toys: the easiest place to start.', kits: shown(['desk-pet', 'stack-chan', 'transformer-kit', 'car-robot', 'rolling-companion-kit']) },
+  { title: 'Hobby', blurb: 'Wheeled rovers and RC cars you drive.', kits: shown(['rover-kit', 'rc-car', 'open-rc-car']), link: { href: '/shop?cat=boats', label: 'RC boat hulls and pool boats are in the shop under Boats' } },
+  { title: 'Advanced', blurb: 'Walking robots and a six-axis arm: many servos, careful assembly.', kits: shown(['robot-dog', 'humanoid-biped', 'so101-arm']), templates: ['robot-hand', 'writing-arm'] },
 ];
 
 // demo: [id, title, honest note]; each is a "Play demo" animation, never a flight or load test
@@ -23,11 +26,11 @@ export const HOBBY_DEMOS: Record<HobbyTopic, [DemoId, string, string][]> = {
     ['plane', 'Fixed-wing glide', 'Animation only: we do not offer a fixed-wing kit or template yet. Describe one in the AI chat or on the idea form and we will say if it is printable.'],
   ],
   robotics: [
-    ['pet', 'Desk pet', 'Wags and looks around. Kits: Sesame desk pet and Stack-chan.'],
-    ['rover', 'Wheeled rover', 'Drives a loop. Rover kit, RC cars, wheel and chassis templates. We have no tracked chassis yet.'],
-    ['biped', 'Biped walker', 'A cyclic joint gait. Small biped humanoid kit. A walking robot needs tuning on your own servos.'],
-    ['quadruped', 'Quadruped walker', 'Diagonal trot. Quadruped robot dog kit.'],
-    ['arm', 'Robot arm, pick and place', 'Picks a block up and puts it down on the other side, in a loop. 6-axis arm kit (SO-101).'],
+    ['pet', 'Desk pet', 'Wags and looks around. A concept animation: our own desk pet kit is planned, none is on sale yet.'],
+    ['rover', 'Wheeled rover', 'Drives a loop. Rover kit, wheel and chassis templates. We have no tracked chassis yet.'],
+    ['biped', 'Biped walker', 'A cyclic joint gait, a concept animation: our own biped kit is planned, none is on sale yet. A walking robot needs tuning on your own servos.'],
+    ['quadruped', 'Quadruped walker', 'Diagonal trot, a concept animation: our own quadruped kit is planned, none is on sale yet.'],
+    ['arm', 'Robot arm, pick and place', 'Picks a block up and puts it down on the other side, in a loop. A concept animation: our own six-axis arm is planned; the writing arm template is available now.'],
     ['writer', 'Writing arm', 'Writes \'Hello\' in ink on a sheet of paper, lifts the pen between letters and loops. Animation only: the writing-arm template prints the links, base and pen clamp; servos, pen and controller are yours.'],
     ['hand', 'Robotic hand', 'Fingers curl around a ball. The finger template prints the link bars of one finger; pins, tendon and servo are yours.'],
   ],
@@ -45,7 +48,7 @@ export const SHOP_DEMOS: [DemoId, string, string][] = [
 
 export const HOBBY_PAGES: Record<HobbyTopic, { kits: string[]; templates: string[]; partCategories: PartCategory[] }> = {
   drones: {
-    kits: ['whoop-kit', 'heli-kit', 'pocket-drone', 'fpv-3in-kit'],
+    kits: shown(['whoop-kit', 'heli-kit', 'pocket-drone', 'fpv-3in-kit']),
     templates: ['multirotor-frame', 'fpv-frame-3in', 'drone-camera-mount', 'motor-mount', 'prop-guard', 'landing-gear', 'spring-leg-mount', 'battery-tray', 'gps-antenna-mount'],
     partCategories: ['motor', 'prop', 'fc-esc', 'camera', 'gps', 'battery'],
   },

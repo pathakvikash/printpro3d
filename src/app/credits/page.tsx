@@ -3,13 +3,15 @@ import Link from 'next/link';
 import PageShell from '@/components/PageShell';
 import CreditLine from '@/components/KitCredit';
 import { KITS } from '@/lib/kits';
+import { shopCat } from '@/lib/catalog';
 
 export const metadata: Metadata = { title: 'Credits - PrintPro3D', description: 'Third-party designs we print, with their authors, licences and source links.' };
 
 export default function CreditsPage() {
-  const credited = KITS.filter((k) => k.credit);
+  const credited = KITS.filter((k) => k.credit && shopCat(k.id));
   return (
-    <PageShell wide title="Credits" lead="Some kits are designs by other people, shared under open licences. We print their files and credit them here and on each kit page.">
+    <PageShell wide title="Credits" lead="Any kit that is someone else's design, shared under an open licence, is credited here and on its page. Right now the shop sells our own designs only.">
+      {credited.length === 0 && <p className="text-sm text-gray-700 dark:text-gray-300">Everything for sale in the shop is our own design. Nothing here needs a credit right now.</p>}
       <ul className="space-y-4">
         {credited.map((k) => (
           <li key={k.id} className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-950">
