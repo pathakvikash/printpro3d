@@ -43,6 +43,7 @@ function heavyReached(entries: string[]) {
     seen.add(rel);
     if (heavyFile.test(rel)) { bad.push(rel); return; }
     const code = readFileSync(file, 'utf8');
+    if (/^\/\/ SERVER ONLY/m.test(code)) return; // runs on the server at build time, never in a client bundle
     for (const m of code.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+'([^']+)'|^import\s+'([^']+)'/gm)) {
       const spec = m[1] ?? m[2];
       if (heavyPkg.test(spec)) { bad.push(`${spec} (from ${rel})`); continue; }

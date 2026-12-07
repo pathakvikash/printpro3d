@@ -10,7 +10,7 @@ import { kitPartByKey, isKitKey } from './kits/adapt.ts';
 import { decodeMesh, kitKey, shapesKey } from './meshCache.ts';
 import { exampleById } from './examples.ts';
 import { cheapestPrice, kitFacts, specLine, templateFacts, type Fact } from './productFacts.ts';
-import { fitsBed, meshStats, quote, type MaterialKey, type MeshStats } from './quote.ts';
+import { fitsBed, meshStats, quote, type MeshStats } from './quote.ts';
 import { TEMPLATES, defaultCfg, normalizeCfg, templateById, type TemplateDef } from './templateDefs.ts';
 import { buildTemplate } from './templates.ts';
 
@@ -18,7 +18,7 @@ export type ProductKind = 'kit' | 'template' | 'item';
 export type ProductGroup = 'Kits' | 'Configurable parts' | 'Ready-made parts';
 export type ProductSummary = {
   id: string; kind: ProductKind; group: ProductGroup; name: string; blurb: string; categoryId: string; categoryLabel: string;
-  facts: Fact[]; specLine: string; fromPrice: number | null; href: string; pieces: number; materials: string[];
+  facts: Fact[]; specLine: string; fromPrice: number | null; href: string; pieces: number; materials: string[]; bought: number;
 };
 
 const BUILT = path.join(process.cwd(), 'public', 'models', 'built');
@@ -49,7 +49,7 @@ function templateSummary(t: TemplateDef): ProductSummary {
   const pieces = buildTemplate(t, cfg).parts;
   const facts = templateFacts({ pieces, stats, material: t.material });
   const cat = shopCat(t.id) ?? '';
-  return { id: t.id, kind: 'template', group: 'Configurable parts', name: t.name, blurb: t.blurb, categoryId: cat, categoryLabel: shopCatLabel(cat), facts, specLine: specLine(facts), fromPrice: price ? money(price.total) : null, href: `/shop/${t.id}`, pieces: pieces, materials: [t.material] };
+  return { id: t.id, kind: 'template', group: 'Configurable parts', name: t.name, blurb: t.blurb, categoryId: cat, categoryLabel: shopCatLabel(cat), facts, specLine: specLine(facts), fromPrice: price ? money(price.total) : null, href: `/shop/${t.id}`, pieces, materials: [t.material], bought: 0 };
 }
 
 type Line = { total: number; grams: number; stats: MeshStats | null; material: string; qty: number } | null;
@@ -86,7 +86,7 @@ function kitSummary(k: Kit): ProductSummary {
   // a kit of several products starts at the cheapest of them
   const variants = (k.variants ?? []).map((v) => kitSummary({ ...v, variants: undefined }).fromPrice).filter((p): p is number => p !== null);
   const from = [total, ...variants].filter((p): p is number => p !== null);
-  return { id: k.id, kind: 'kit', group: 'Kits', name: k.title, blurb: k.blurb, categoryId: k.category, categoryLabel: shopCatLabel(k.category), facts, specLine: specLine(facts), fromPrice: from.length ? money(Math.min(...from)) : null, href: `/shop/${k.id}`, pieces: kitPartCount(k), materials };
+  return { id: k.id, kind: 'kit', group: 'Kits', name: k.title, blurb: k.blurb, categoryId: k.category, categoryLabel: shopCatLabel(k.category), facts, specLine: specLine(facts), fromPrice: from.length ? money(Math.min(...from)) : null, href: `/shop/${k.id}`, pieces: kitPartCount(k), materials, bought: k.boughtParts.length };
 }
 
 function itemSummary(c: Item): ProductSummary {
@@ -95,7 +95,7 @@ function itemSummary(c: Item): ProductSummary {
   const facts: Fact[] = [{ label: 'Material', value: c.material }];
   if (stats) facts.unshift({ label: 'Size', value: `${Math.round(stats.sizeMm.x)} × ${Math.round(stats.sizeMm.y)} × ${Math.round(stats.sizeMm.z)} mm` });
   const cat = shopCat(c.id) ?? '';
-  return { id: c.id, kind: 'item', group: 'Ready-made parts', name: c.name, blurb: c.description, categoryId: cat, categoryLabel: shopCatLabel(cat), facts, specLine: specLine(facts), fromPrice: c.price, href: `/shop/${c.id}`, pieces: 1, materials: [c.material] };
+  return { id: c.id, kind: 'item', group: 'Ready-made parts', name: c.name, blurb: c.description, categoryId: cat, categoryLabel: shopCatLabel(cat), facts, specLine: specLine(facts), fromPrice: c.price, href: `/shop/${c.id}`, pieces: 1, materials: [c.material], bought: 0 };
 }
 
 const cache = new Map<string, ProductSummary | null>();

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import ProductDetail from '@/components/ProductDetail';
+import ProductLayout from '@/components/product/ProductPage';
 import { CATALOG, shopVisible } from '@/lib/catalog';
 import { KITS } from '@/lib/kits';
 import { TEMPLATES } from '@/lib/templateDefs';
@@ -25,7 +25,7 @@ export default async function ProductPage({ params }: Props) {
   // the product is the page: its own h1 and Back to Shop link
   return (
     <section className="bg-gray-50 py-8 dark:bg-gray-900 sm:py-12">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6"><ProductDetail id={id} /></div>
+      <div className="mx-auto max-w-6xl px-4 sm:px-6"><ProductLayout id={id} /></div>
     </section>
   );
 }

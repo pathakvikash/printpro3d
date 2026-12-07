@@ -16,7 +16,7 @@ export default function ProductDetail({ id, embedded }: { id: string; embedded?:
   if (!p && !t) return null;
   return (
     <div className="space-y-6">
-      {p ? <ItemDetail p={p} /> : t ? <TemplateDetail t={t} /> : null}
+      {p ? <ItemDetail p={p} embedded={embedded} /> : t ? <TemplateDetail t={t} embedded={embedded} /> : null}
       <Recommendations id={id} />
     </div>
   );
