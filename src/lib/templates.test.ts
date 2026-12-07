@@ -8,9 +8,10 @@ import { buildTemplate, priceTemplate, templateOrderLine } from './templates.ts'
 import { fitsBed, meshStats, quote } from './quote.ts';
 import { buildMesh } from './playground.ts';
 import { claim, topology } from './templates.testkit.ts';
+import { MAX_GROUPED } from './playground.ts';
 
 test('every template default builds a closed mesh inside the bed, and its description matches the mesh', () => {
-  assert.equal(TEMPLATES.length, 24);
+  assert.equal(TEMPLATES.length, 34);
   for (const t of TEMPLATES) {
     const { b, mesh, stats } = claim(t, defaultCfg(t));
     assert.ok(fitsBed(stats.sizeMm), `${t.id} fits the bed: ${JSON.stringify(stats.sizeMm)}`);
@@ -137,4 +138,14 @@ test('spring leg mount: the cup bore follows the spring size, blind (not through
   }
   const line = templateOrderLine(t, normalizeCfg(t, { spring: 16, depth: 10 }, true), 1);
   assert.ok(line);
+});
+
+test('every template, at its smallest, default and largest settings, stays within the template shape cap of the builder', () => {
+  for (const t of TEMPLATES) {
+    for (const pick of ['min', 'max'] as const) {
+      const cfg = normalizeCfg(t, Object.fromEntries(t.fields.map((f) => [f.key, f.type === 'range' ? f[pick] : f.type === 'select' ? f.options[pick === 'min' ? 0 : f.options.length - 1].value : f.default])), true);
+      const n = buildTemplate(t, cfg).shapes.length;
+      assert.ok(n <= MAX_GROUPED, `${t.id} ${pick}: ${n} shapes`);
+    }
+  }
 });

@@ -6,10 +6,10 @@ export type HobbyTopic = 'drones' | 'robotics';
 export type DemoId = 'quad' | 'cinewhoop' | 'tri' | 'hex' | 'plane' | 'biped' | 'quadruped' | 'arm' | 'hand' | 'rover' | 'pet' | 'jumper' | 'writer' | 'wheel' | 'treatball' | 'boat' | 'catapult' | 'spinner' | 'marble';
 
 /** robotics kits grouped by level; /drones has no levels */
-export const ROBOT_LEVELS: { title: string; blurb: string; kits: string[] }[] = [
+export const ROBOT_LEVELS: { title: string; blurb: string; kits: string[]; templates?: string[]; link?: { href: string; label: string } }[] = [
   { title: 'Pet and toy', blurb: 'Desk pets and transformable toys: the easiest place to start.', kits: ['desk-pet', 'stack-chan', 'transformer-kit', 'car-robot', 'rolling-companion-kit'] },
-  { title: 'Hobby', blurb: 'Wheeled rovers and RC cars you drive.', kits: ['rover-kit', 'rc-car', 'open-rc-car'] },
-  { title: 'Advanced', blurb: 'Walking robots and a six-axis arm: many servos, careful assembly.', kits: ['robot-dog', 'humanoid-biped', 'so101-arm'] },
+  { title: 'Hobby', blurb: 'Wheeled rovers and RC cars you drive.', kits: ['rover-kit', 'rc-car', 'open-rc-car'], link: { href: '/shop?cat=boats', label: 'RC boat hulls and pool boats are in the shop under Boats' } },
+  { title: 'Advanced', blurb: 'Walking robots and a six-axis arm: many servos, careful assembly.', kits: ['robot-dog', 'humanoid-biped', 'so101-arm'], templates: ['robot-hand', 'writing-arm'] },
 ];
 
 // demo: [id, title, honest note]; each is a "Play demo" animation, never a flight or load test

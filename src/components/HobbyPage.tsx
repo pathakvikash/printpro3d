@@ -30,6 +30,8 @@ export default function HobbyPage({ topic, kits, templates }: { topic: HobbyTopi
   const copy = COPY[topic];
   const { partCategories } = HOBBY_PAGES[topic];
   const byId = new Map(kits.map((k) => [k.id, k]));
+  const inLevels = new Set(topic === 'robotics' ? ROBOT_LEVELS.flatMap((l) => l.templates ?? []) : []);
+  const tById = new Map(templates.map((t) => [t.id, t]));
   const chips = [
     { href: `#${topic}-kits`, label: 'Kits', count: kits.length },
     { href: `#${topic}-tpl`, label: 'Configurable parts', count: templates.length },
@@ -50,7 +52,8 @@ export default function HobbyPage({ topic, kits, templates }: { topic: HobbyTopi
           <div key={l.title} className="space-y-3">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{l.title}</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">{l.blurb}</p>
-            <ProductGrid items={l.kits.flatMap((id) => byId.get(id) ?? [])} />
+            <ProductGrid items={[...l.kits.flatMap((id) => byId.get(id) ?? []), ...(l.templates ?? []).flatMap((id) => tById.get(id) ?? [])]} />
+            {l.link && <p className="text-sm"><Link href={l.link.href} className="font-medium text-indigo-600 underline dark:text-indigo-400">{l.link.label}</Link></p>}
           </div>
         )) : <ProductGrid items={kits} />}
         <div className="space-y-3">
@@ -61,7 +64,7 @@ export default function HobbyPage({ topic, kits, templates }: { topic: HobbyTopi
 
       <section id={`${topic}-tpl`} aria-labelledby={`${topic}-tpl-h`} className="scroll-mt-24 space-y-6">
         <SectionHead id={`${topic}-tpl-h`} eyebrow="Configurable parts" title={copy.templates} lead={copy.design} />
-        <ProductGrid items={templates} />
+        <ProductGrid items={templates.filter((t) => !inLevels.has(t.id))} />
       </section>
 
       <MotorShelf categories={partCategories} />
