@@ -56,7 +56,7 @@ function heavyReached(entries: string[]) {
 }
 
 test('/shop static import graph never reaches three, the CSG or a mesh builder', () => {
-  const { bad, seen } = heavyReached(['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds', 'KitHero'].map((f) => `components/${f}.tsx`));
+  const { bad, seen } = heavyReached(['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds', 'KitHero', 'HeroPart'].map((f) => `components/${f}.tsx`)); // HeroPart (the home hero): three loads only via its next/dynamic
   assert.deepEqual(bad, []);
   assert.ok(seen.size > 8, 'the walk found the graph');
 });
