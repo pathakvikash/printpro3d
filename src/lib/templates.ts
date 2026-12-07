@@ -752,8 +752,9 @@ function hullShell(o: Shell): Shape[] {
   const sh: Shape[] = [];
   f.forEach((fk, k) => {
     const b = fk * bw, bi = b - 2 * HW, xc = o.bow ? x1 - b / 2 : x1, z0 = k * hs, zc = HW + k * hc;
-    const xa = o.stern ? x0 + HW : x0 - 1, xb = o.bow ? xc : x1 + 1;
-    sh.push(box([xc - x0, b, H - z0], [(x0 + xc) / 2, cy, (z0 + H) / 2]));
+    const xa = x0 + HW, xb = o.bow ? xc : x1 - HW; // a cut end keeps a bulkhead wall
+    const xo = x0 + k * 0.04, xe = o.bow ? xc : x1 - k * 0.04; // layers start 0.04 mm apart: no coplanar end faces for the CSG
+    sh.push(box([xe - xo, b, H - z0], [(xo + xe) / 2, cy, (z0 + H) / 2]));
     sh.push(box([xb - xa, bi, H + 1 - zc], [(xa + xb) / 2, cy, (zc + H + 1) / 2], 'hole'));
     if (o.bow) {
       sh.push(S('box', [b / Math.SQRT2 + 0.4, b / Math.SQRT2 + 0.4, H - z0], [xc, cy, (z0 + H) / 2], 'solid', [0, 0, 45]));
@@ -770,7 +771,7 @@ function rcBoatHull(c: Cfg): Built {
   const cat = c.style === 'cat', two = c.split === 'two', beam = c.beam as number;
   const [bl, bwd, bh, bname] = BATT[c.battery as string];
   const Ls = 52 + bl; // stern half: motor end plus the battery bay
-  const L = Math.min(two ? Ls + 205 : 195, Math.max(Ls + 45, c.len as number));
+  const L = Math.min(two ? Ls + 205 : 190, Math.max(Ls + 45, c.len as number));
   const H = cat ? 32 : 0.4 * beam + 14 + bh;
   const f = cat ? [0.7, 1] : [0.42, 0.7, 1];
   const hw = cat ? 0.25 * beam : beam, c0 = (beam - hw) / 2;
@@ -806,13 +807,12 @@ function rcBoatHull(c: Cfg): Built {
     holes += 1 + (two ? 1 : 2); // the arm's pin hole, plus one window per extra cross-link
   }
   if (two) {
+    // each half ends in a 2.6 mm bulkhead; M3 clearance holes through it, two per hull on the outer side
     const wt = hw / 2 - HW;
-    for (const [i, side] of [[0, -1], [1, 1]] as const) {
-      for (const cy of cys.length === 2 ? [cys[i]] : cys) {
-        const s = cys.length === 2 ? Math.sign(cy) : side, ty = cy + s * (wt - 2.8);
-        for (const [arr, xt] of [[A, xcut - 3.7], [B, xcut + 3.7]] as const) {
-          arr.push(late(box([6.6, 8, 12], [xt, ty, H - 8])));
-          arr.push(late(hcylX(3.4, xt, ty, H - 8, 8)));
+    for (const cy of cys) {
+      for (const s of cat ? [Math.sign(cy)] : [-1, 1]) {
+        for (const [arr, xt] of [[A, xcut - HW / 2], [B, xcut + HW / 2]] as const) {
+          arr.push(late(hcylX(3.4, xt, cy + s * (wt - 4), H - 8, 6)));
           holes++;
         }
       }
@@ -826,7 +826,7 @@ function rcBoatHull(c: Cfg): Built {
   const nl = L === c.len ? '' : ` The length was set to ${r1(L)} mm: ${two ? 'the most that keeps each half on the bed' : 'the most that fits one piece on the bed (choose two halves for longer)'} or the least that fits the ${bname} battery bay.`;
   return {
     shapes, holes, parts: two ? 2 : 1,
-    description: `${cat ? `A catamaran: two slim ${r1(hw)} mm hulls joined by a deck plate, a low aft cross-beam and a bow beam, with an open tunnel between them` : 'A deep-V (stepped) hull'}, ${r1(L)} mm long, ${r1(beam)} mm wide and ${r1(H)} mm high, with ${HW} mm walls and an open top. Motor cradle near the stern for an N20 / 370 class motor (two rails and 2 pilot holes, typical sizes: check yours${cat ? '' : '; a slot through the transom lets the shaft out'}). Rudder bracket at the stern with a 3.2 mm pin hole. Battery bay for a ${bname} pack (about ${bl} × ${bwd} × ${bh} mm, typical: measure yours) with end stops. ${two ? `Two halves (stern and bow) split at ${r1(Ls)} mm from the stern, each with ${cat ? '2' : '2'} bolt tabs per face and 3.4 mm holes for M3 bolts; print them separately.` : 'One piece.'} Motor, prop, ESC, servo and battery are not included.${nl}`,
+    description: `${cat ? `A catamaran: two slim ${r1(hw)} mm hulls joined by a deck plate, a low aft cross-beam and a bow beam, with an open tunnel between them` : 'A deep-V (stepped) hull'}, ${r1(L)} mm long, ${r1(beam)} mm wide and ${r1(H)} mm high, with ${HW} mm walls and an open top. Motor cradle near the stern for an N20 / 370 class motor (two rails and 2 pilot holes, typical sizes: check yours${cat ? '' : '; a slot through the transom lets the shaft out'}). Rudder bracket at the stern with a 3.2 mm pin hole. Battery bay for a ${bname} pack (about ${bl} × ${bwd} × ${bh} mm, typical: measure yours) with end stops. ${two ? `Two halves (stern and bow) split at ${r1(Ls)} mm from the stern, each ending in a 2.6 mm bulkhead with 2 M3 clearance holes (3.4 mm) per hull; the halves print side by side and bolt together.` : 'One piece.'} Motor, prop, ESC, servo and battery are not included.${nl}`,
   };
 }
 

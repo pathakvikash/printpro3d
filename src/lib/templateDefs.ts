@@ -307,10 +307,10 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     id: 'rc-boat-hull', name: 'RC boat hull (deep-V or catamaran)', category: 'drone', material: 'PETG', colour: 'any',
-    blurb: 'An open-top RC boat hull, deep-V or catamaran, with a motor cradle near the stern (N20 / 370 class, typical), a rudder bracket with a pin hole at the stern and a battery bay sized by the battery you pick. One piece up to about 195 mm, or two bolt-together halves for a longer boat. Seal the print (resin or epoxy coat) and check buoyancy with the electronics and battery before use; no watertightness is claimed. Motor, prop, ESC, servo and battery not included; hole patterns are typical, check yours.',
+    blurb: 'An open-top RC boat hull, deep-V or catamaran, with a motor cradle near the stern (N20 / 370 class, typical), a rudder bracket with a pin hole at the stern and a battery bay sized by the battery you pick. One piece up to 190 mm, or two bolt-together halves for a longer boat. Seal the print (resin or epoxy coat) and check buoyancy with the electronics and battery before use; no watertightness is claimed. Motor, prop, ESC, servo and battery not included; hole patterns are typical, check yours.',
     fields: [
       sel('style', 'Hull', [['deepv', 'Deep-V'], ['cat', 'Catamaran']], 'deepv'),
-      rng('len', 'Length', 150, 340, 5, 190, 'mm', 'Longer than about 195 mm needs two halves'),
+      rng('len', 'Length', 150, 340, 5, 190, 'mm', 'Longer than 190 mm needs two halves'),
       rng('beam', 'Beam (width)', 70, 95, 5, 80),
       sel('battery', 'Battery bay', [['s', 'Small, about 50 x 25 x 12 mm'], ['m', 'Medium, about 60 x 30 x 15 mm'], ['l', 'Large, about 75 x 35 x 20 mm']], 'm', 'Typical pack sizes: measure yours'),
       sel('split', 'Pieces', [['one', 'One piece'], ['two', 'Two bolt-together halves']], 'one'),
