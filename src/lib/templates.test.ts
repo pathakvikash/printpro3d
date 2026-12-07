@@ -10,7 +10,7 @@ import { buildMesh } from './playground.ts';
 import { claim, topology } from './templates.testkit.ts';
 
 test('every template default builds a closed mesh inside the bed, and its description matches the mesh', () => {
-  assert.equal(TEMPLATES.length, 23);
+  assert.equal(TEMPLATES.length, 24);
   for (const t of TEMPLATES) {
     const { b, mesh, stats } = claim(t, defaultCfg(t));
     assert.ok(fitsBed(stats.sizeMm), `${t.id} fits the bed: ${JSON.stringify(stats.sizeMm)}`);
@@ -125,4 +125,16 @@ test('grid bin foot fits the opening of a bin with the thickest wall; tilted dro
     const fill = b.shapes.find((s) => s.mode === 'solid' && s.rotation.x === 0 && Math.abs(s.position.x - c.position.x) < 0.01 && s.position.z > 3);
     assert.ok(fill && fill.position.z - fill.size.z / 2 < 3 && fill.position.z + fill.size.z / 2 > hiCornerZ - 1, 'cheek wedge reaches from the plate to its high corner');
   }
+});
+
+test('spring leg mount: the cup bore follows the spring size, blind (not through), plate stays inside the bed', () => {
+  const t = templateById('spring-leg-mount')!;
+  for (const spring of [8, 16, 30]) {
+    const { b, mesh, stats } = claim(t, normalizeCfg(t, { spring, depth: 12 }, true));
+    assert.ok(b.description.includes(`${spring + 0.6} mm bore`) && b.description.includes('bought part'), b.description);
+    assert.ok(fitsBed(stats.sizeMm));
+    assert.equal(topology(mesh).genus, 4); // four M3 holes only; the cup is blind
+  }
+  const line = templateOrderLine(t, normalizeCfg(t, { spring: 16, depth: 10 }, true), 1);
+  assert.ok(line);
 });

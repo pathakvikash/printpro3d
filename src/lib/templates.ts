@@ -342,6 +342,18 @@ function gpsMount(c: Cfg): Built {
   };
 }
 
+// ---- spring leg mount ----
+function springLegMount(c: Cfg): Built {
+  const d = c.spring as number, depth = c.depth as number, T = 3, FLOOR = 3, wall = 3;
+  const cupD = d + 0.6 + 2 * wall, X = Math.max(40, cupD + 20), cupH = FLOOR + depth, o = X / 2 - 4;
+  const sh: Shape[] = [box([X, X, T], [0, 0, T / 2]), cyl(cupD, 0, 0, 0, cupH), cyl(d + 0.6, 0, 0, FLOOR, cupH + 1, 'hole')];
+  for (const x of [-o, o]) for (const y of [-o, o]) sh.push(cyl(3.2, x, y, -1, T + 1, 'hole'));
+  return {
+    shapes: sh, holes: 4, parts: 1,
+    description: `A ${r1(X)} mm square plate, ${T} mm thick, with 4 M3 holes (3.2 mm) near the corners and a ${r1(cupD)} mm round cup, ${r1(cupH)} mm tall, whose ${r1(d + 0.6)} mm bore holds the end of a coil spring about ${r1(d)} mm across for ${r1(depth)} mm, on a ${FLOOR} mm floor. The spring is a bought part: measure yours. Print one test piece first. Suggested material: PETG.`,
+  };
+}
+
 // ---- landing gear ----
 function landingGear(c: Cfg): Built {
   const H = c.height as number, foot = c.foot as number, pad = c.pad as number;
@@ -603,6 +615,7 @@ const BUILDERS: Record<string, (c: Cfg) => Built> = {
   'drone-camera-mount': droneMount,
   'gps-antenna-mount': gpsMount,
   'landing-gear': landingGear,
+  'spring-leg-mount': springLegMount,
   'prop-guard': propGuard,
   'fpv-frame-3in': fpvFrame,
   'rc-bumper': rcBumper,

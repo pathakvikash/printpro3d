@@ -3,7 +3,7 @@
 import type { PartCategory } from './parts.ts';
 
 export type HobbyTopic = 'drones' | 'robotics';
-export type DemoId = 'quad' | 'cinewhoop' | 'tri' | 'hex' | 'plane' | 'biped' | 'quadruped' | 'arm' | 'hand' | 'rover' | 'pet';
+export type DemoId = 'quad' | 'cinewhoop' | 'tri' | 'hex' | 'plane' | 'biped' | 'quadruped' | 'arm' | 'hand' | 'rover' | 'pet' | 'jumper';
 
 /** robotics kits grouped by level; /drones has no levels */
 export const ROBOT_LEVELS: { title: string; blurb: string; kits: string[] }[] = [
@@ -15,10 +15,11 @@ export const ROBOT_LEVELS: { title: string; blurb: string; kits: string[] }[] = 
 // demo: [id, title, honest note]; each is a "Play demo" animation, never a flight or load test
 export const HOBBY_DEMOS: Record<HobbyTopic, [DemoId, string, string][]> = {
   drones: [
-    ['quad', 'FPV racing and freestyle quad', 'Prints for the 3 inch class (76.2 mm props) from the frame template or the FPV 3-inch kit. Simulate hover in the builder covers the 4-motor plate example only.'],
+    ['quad', 'FPV racing and freestyle quad', 'Shown as a typical 5 inch layout; we print the 3 inch class (76.2 mm props) from the frame template or the FPV 3-inch kit. Simulate hover in the builder covers the 4-motor plate example only.'],
     ['cinewhoop', 'Cinewhoop (ducted)', 'The 65/75 mm whoop kit has ducts around 31 mm props. No flight simulation for it yet.'],
     ['tri', 'Tricopter layout', 'Three arms from the multirotor frame template. The tail-tilt servo is not part of the print. No flight simulation for this layout.'],
     ['hex', 'Hexacopter layout', 'Six arms from the multirotor frame template, up to 3 inch props to fit our 220 mm bed. No flight simulation for this layout.'],
+    ['jumper', 'Jumping drone (concept)', 'Animation only, a concept build: a printed body and wing mounts, with a bought coil spring and two bought motors. It compresses, launches, hovers on its rotors, lands on the spring and hops again. No flight or jump result is claimed.'],
     ['plane', 'Fixed-wing glide', 'Animation only: we do not offer a fixed-wing kit or template yet. Describe one in the AI chat or on the idea form and we will say if it is printable.'],
   ],
   robotics: [
@@ -34,7 +35,7 @@ export const HOBBY_DEMOS: Record<HobbyTopic, [DemoId, string, string][]> = {
 export const HOBBY_PAGES: Record<HobbyTopic, { kits: string[]; templates: string[]; partCategories: PartCategory[] }> = {
   drones: {
     kits: ['whoop-kit', 'heli-kit', 'pocket-drone', 'fpv-3in-kit'],
-    templates: ['multirotor-frame', 'fpv-frame-3in', 'drone-camera-mount', 'motor-mount', 'prop-guard', 'landing-gear', 'battery-tray', 'gps-antenna-mount'],
+    templates: ['multirotor-frame', 'fpv-frame-3in', 'drone-camera-mount', 'motor-mount', 'prop-guard', 'landing-gear', 'spring-leg-mount', 'battery-tray', 'gps-antenna-mount'],
     partCategories: ['motor', 'prop', 'fc-esc', 'camera', 'gps', 'battery'],
   },
   robotics: {

@@ -140,6 +140,15 @@ export const TEMPLATES: TemplateDef[] = [
     marketLinks: [],
   },
   {
+    id: 'spring-leg-mount', name: 'Spring leg mount (cup and plate)', category: 'drone', material: 'PETG', colour: 'orange',
+    blurb: 'A flat plate with four M3 holes and a cup that holds one end of a coil spring, for a hopping or landing-leg concept. The spring is a bought part: measure its outer diameter and print one test piece first.',
+    fields: [
+      rng('spring', 'Spring outer diameter', 8, 30, 0.5, 16, 'mm', 'Measure your spring; the cup bore adds 0.6 mm of clearance'),
+      rng('depth', 'Cup depth', 6, 20, 1, 10, 'mm', 'How far the spring end sits inside the cup'),
+    ],
+    marketLinks: [],
+  },
+  {
     id: 'landing-gear', name: 'Landing gear skids (pair)', category: 'drone', material: 'TPU', colour: 'black',
     blurb: 'Two skid legs with a bolt pad on top and a flat foot. TPU absorbs hard landings; PETG is stiffer.',
     fields: [
