@@ -1,15 +1,24 @@
 'use client';
 // "Play demo" tile. Nothing 3D is loaded until the tap. Pauses off-screen and while the tab is hidden; with reduced motion it shows a still pose.
 import dynamic from 'next/dynamic';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import Icon from './Icon';
 import type { DemoId } from '@/lib/dronesRobotics';
 import { useReduceMotion } from './ShopParts';
 
 const HobbyScene = dynamic(() => import('./HobbyScene'), { ssr: false, loading: () => <p className="p-4 text-sm text-gray-600 dark:text-gray-400">Loading demo…</p> });
 
+// One live WebGL context per page: playing a demo unmounts the one that was playing (its canvas and GPU memory go with it).
+let live = '';
+const subs = new Set<() => void>();
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+const playOnly = (k: string) => { live = k; subs.forEach((f) => f()); };
+
 export default function HobbyDemo({ id, title, note }: { id: DemoId; title: string; note: string }) {
-  const [on, setOn] = useState(false);
+  const key = useId();
+  const on = useSyncExternalStore(subscribe, () => live === key, () => false);
+  const setOn = () => { playOnly(key); setPaused(false); };
+  useEffect(() => () => { if (live === key) playOnly(''); }, [key]); // leaving the page frees the slot (useId can repeat on return)
   const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(true);
   const [hidden, setHidden] = useState(false);
@@ -31,7 +40,7 @@ export default function HobbyDemo({ id, title, note }: { id: DemoId; title: stri
         {on ? <HobbyScene id={id} run={run} /> : (
           <div className="flex h-full items-center justify-center text-indigo-500 dark:text-indigo-300"><Icon name="cube" className="h-12 w-12" /></div>
         )}
-        {!(on && reduce) && <button type="button" onClick={() => (on ? setPaused((p) => !p) : setOn(true))} aria-label={on && !paused ? `Pause ${title} demo` : `Play ${title} demo`}
+        {!(on && reduce) && <button type="button" onClick={() => (on ? setPaused((p) => !p) : setOn())} aria-label={on && !paused ? `Pause ${title} demo` : `Play ${title} demo`}
           className="absolute bottom-2 right-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
           <Icon name="play" className="h-4 w-4" />{on && !paused ? 'Pause' : 'Play demo'}
         </button>}

@@ -47,7 +47,7 @@ export const SHOP_CATEGORIES = [
 ] as const;
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number]['id'];
 const SHOP_CAT: Record<string, ShopCategory> = {
-  'drone-plate': 'drone-rc', 'drone-camera-mount': 'drone-rc', 'gps-antenna-mount': 'drone-rc', 'landing-gear': 'drone-rc', 'prop-guard': 'drone-rc', 'fpv-frame-3in': 'drone-rc', 'rc-bumper': 'drone-rc', 'battery-tray': 'drone-rc', 'wheel-hub': 'drone-rc',
+  'drone-plate': 'drone-rc', 'drone-camera-mount': 'drone-rc', 'gps-antenna-mount': 'drone-rc', 'landing-gear': 'drone-rc', 'prop-guard': 'drone-rc', 'spring-leg-mount': 'drone-rc', 'fpv-frame-3in': 'drone-rc', 'rc-bumper': 'drone-rc', 'battery-tray': 'drone-rc', 'wheel-hub': 'drone-rc',
   'servo-bracket': 'robotics', 'robot-chassis': 'robotics', 'robot-gripper': 'robotics',
   'fpv-3in-kit': 'drone-rc', 'rover-kit': 'robotics', 'whoop-kit': 'drone-rc', 'heli-kit': 'drone-rc', 'rc-car': 'drone-rc', 'desk-pet': 'robotics', 'so101-arm': 'robotics', 'stack-chan': 'robotics', 'open-rc-car': 'drone-rc', 'robot-dog': 'robotics', 'pocket-drone': 'drone-rc', 'humanoid-biped': 'robotics', 'car-robot': 'toys-hobby',
   'transformer-kit': 'toys-hobby', 'rolling-companion-kit': 'robotics', 'led-decor-kit': 'smart-home',
