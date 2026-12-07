@@ -832,10 +832,10 @@ function rcBoatHull(c: Cfg): Built {
 
 function paddleBoat(c: Cfg): Built {
   const len = c.len as number, np = Number(c.paddles);
-  const W = 0.42 * len, H = 0.3 * len, R = 24, Wp = Math.round(0.5 * W), x0 = -len / 2, zA = 0.55 * H;
+  const W = 0.42 * len, H = 0.3 * len, R = 24, Wp = Math.round(0.5 * W), x0 = -len / 2, zA = 0.55 * H + 0.13;
   const sh: Shape[] = hullShell({ x0, x1: len / 2, cy: 0, bw: W, H, f: [0.75, 1], stern: true, bow: true });
   for (const s of [-1, 1]) sh.push(late(box([28, 4, 16], [x0 - 12.5, s * (Wp / 2 + 3), zA]))); // stern arms that hold the axle
-  sh.push(late(S('cylinder', [3.4, 3.4, Wp + 10], [x0 - 20, 0, zA], 'hole', [90, 0, 0])));
+  sh.push(late(S('cylinder', [3.4, 3.4, Wp + 14], [x0 - 20, 0, zA], 'hole', [90, 0, 0])));
   for (const s of [-1, 1]) {
     sh.push(late(cyl(4, x0 + 30, s * 6, HW - 0.5, zA + 2))); // rubber band hook post with a head
     sh.push(late(cyl(7, x0 + 30, s * 6, zA + 1, zA + 3.5)));
@@ -859,7 +859,8 @@ function deskCatapult(c: Cfg): Built {
   for (const s of [-1, 1]) sh.push(box([14, ut, Hup - 5.5], [0, s * (G / 2 + ut / 2), (5.5 + Hup) / 2]));
   sh.push(S('cylinder', [3.2, 3.2, G + 2 * ut + 2], [0, 0, zp], 'hole', [90, 0, 0]));
   sh.push(box([5, G + 2 * ut - 2, 6], [6.5, 0, 15])); // stop bar between the uprights
-  for (const s of [-1, 1]) sh.push(cyl(4, -Lb / 2 + 8, s * (Wb / 2 - 8), 5.5, 16), cyl(7, -Lb / 2 + 8, s * (Wb / 2 - 8), 14, 16.5));
+  const yp = Math.max(15, Wb / 2 - 16); // posts sit well off the base's corner-to-corner diagonal: on it the CSG leaves an open edge
+  for (const s of [-1, 1]) sh.push(late(cyl(4, -Lb / 2 + 8, s * yp, 5.2, 16)), late(cyl(7, -Lb / 2 + 8, s * yp, 14, 16.5)));
   sh.push(box([A, 10, 6], [0, ya, 3]), cyl(24, A / 2 - 6, ya, 0, 10), cyl(18, A / 2 - 6, ya, 3, 11, 'hole'));
   sh.push(cyl(3.2, -0.2 * A, ya, -1, 7, 'hole'), cyl(5, -A / 2 + 6, ya, 5.5, 14));
   return {
