@@ -35,6 +35,7 @@ Local data folders (gitignored): `uploads/`, `orders/`, `requests/`, `ai-jobs/`,
 npm run order:status -- <order-id> <status>   # also emails the customer
 npm run ai:models                             # models the configured provider offers
 npm run designs:prune                         # delete unordered design projects older than 30 days (run weekly)
+npm run blobs:prune                           # delete model uploads older than 7 days that no order, request, design or AI job uses (run weekly)
 ```
 
 ## What each route does
