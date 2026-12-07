@@ -114,7 +114,8 @@ export async function POST(request: Request) {
     } catch (e) {
       // best effort: don't leave orphaned files behind
       await Promise.all(stored.map((n) => del('uploads', n).catch(() => {})));
-      throw e;
+      console.error('Request save failed:', e); // storage errors stay in the server log
+      return NextResponse.json({ error: 'Could not save your request. Please try again.' }, { status: 500 });
     }
     await indexAdd(user, { type: 'request', id, createdAt: rec.createdAt }).catch(() => {});
     await notifyNewRequest(rec); // never throws; the request is already saved
