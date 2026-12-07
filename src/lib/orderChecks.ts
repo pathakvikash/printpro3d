@@ -4,6 +4,7 @@ import { CATALOG, type Item } from './catalog.ts';
 import { MAX_QTY } from './quote.ts';
 import { MAX_KIT_LINES, MAX_TPL_LINES } from './cart.ts';
 import { kitPartByKey, validateKitCfg } from './kits/adapt.ts';
+import { colorsKey, parseColors, type PaletteKey } from './palette.ts';
 import { cfgKey, normalizeCfg, templateById, type Cfg, type TemplateDef } from './templateDefs.ts';
 
 // the same model extensions /api/upload accepts (upload names keep their extension)
@@ -13,8 +14,8 @@ export const isModelFile = (name: string) => MODEL_RE.test(name);
 // One checked entry of an order request. `n` is its 1-based position, for error messages.
 export type Checked =
   | { n: number; kind: 'shop'; item: Item; qty: number }
-  | { n: number; kind: 'tpl'; tpl: TemplateDef; cfg: Cfg; qty: number }
-  | { n: number; kind: 'kit'; id: string; cfg: Cfg; qty: number } // one printed part of a kit; id = `<kitId>:<partId>`
+  | { n: number; kind: 'tpl'; tpl: TemplateDef; cfg: Cfg; colors?: Record<string, PaletteKey>; qty: number }
+  | { n: number; kind: 'kit'; id: string; cfg: Cfg; colors?: Record<string, PaletteKey>; qty: number } // one printed part of a kit; id = `<kitId>:<partId>`
   | { n: number; kind: 'model'; file: string; material: string; qty: number; label?: string; notes?: string } // label, notes: customer's name/colour note and notes, shown to the owner, never priced
   | { n: number; kind: 'design'; project: string; material: string; qty: number };
 
@@ -28,7 +29,7 @@ export function mergeChecked(reqs: Checked[]): Checked[] {
   const out: Checked[] = [];
   const at = new Map<string, number>();
   for (const r of reqs) {
-    const key = JSON.stringify(r.kind === 'shop' ? ['shop', r.item.id] : r.kind === 'tpl' ? ['tpl', r.tpl.id, cfgKey(r.tpl, r.cfg)] : r.kind === 'kit' ? ['kit', r.id, Object.keys(r.cfg).sort().map((k) => [k, r.cfg[k]])] : r.kind === 'design' ? ['design', r.project, r.material] : ['model', r.file, r.material]);
+    const key = JSON.stringify(r.kind === 'shop' ? ['shop', r.item.id] : r.kind === 'tpl' ? ['tpl', r.tpl.id, cfgKey(r.tpl, r.cfg), colorsKey(r.colors)] : r.kind === 'kit' ? ['kit', r.id, Object.keys(r.cfg).sort().map((k) => [k, r.cfg[k]]), colorsKey(r.colors)] : r.kind === 'design' ? ['design', r.project, r.material] : ['model', r.file, r.material]);
     const i = at.get(key);
     if (i === undefined) {
       at.set(key, out.length);
@@ -60,7 +61,8 @@ export function checkEntry(raw: unknown, n: number): Checked {
     const tpl = templateById(o.id);
     if (!tpl) throw fail('unknown template');
     try {
-      return { n, kind: 'tpl', tpl, cfg: normalizeCfg(tpl, o.cfg, true), qty };
+      const colors = parseColors(o.colors, [tpl.id]); // strict, like kit lines
+      return { n, kind: 'tpl', tpl, cfg: normalizeCfg(tpl, o.cfg, true), ...(colors ? { colors } : {}), qty };
     } catch (e) {
       throw fail(e instanceof Error ? e.message : 'bad config');
     }
@@ -68,7 +70,8 @@ export function checkEntry(raw: unknown, n: number): Checked {
   if (o.kind === 'kit') {
     if (typeof o.id !== 'string' || !kitPartByKey(o.id)) throw fail('unknown kit part');
     try {
-      return { n, kind: 'kit', id: o.id, cfg: validateKitCfg(o.id, o.cfg), qty };
+      const colors = parseColors(o.colors, [kitPartByKey(o.id)!.part.id]); // strict: an unknown colour or part is rejected, never dropped
+      return { n, kind: 'kit', id: o.id, cfg: validateKitCfg(o.id, o.cfg), ...(colors ? { colors } : {}), qty };
     } catch (e) {
       throw fail(e instanceof Error ? e.message : 'bad config');
     }

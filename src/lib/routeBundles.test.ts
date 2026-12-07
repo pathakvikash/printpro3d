@@ -56,7 +56,7 @@ function heavyReached(entries: string[]) {
 }
 
 test('/shop static import graph never reaches three, the CSG or a mesh builder', () => {
-  const { bad, seen } = heavyReached(['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds'].map((f) => `components/${f}.tsx`));
+  const { bad, seen } = heavyReached(['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds', 'KitHero'].map((f) => `components/${f}.tsx`));
   assert.deepEqual(bad, []);
   assert.ok(seen.size > 8, 'the walk found the graph');
 });
@@ -90,7 +90,7 @@ test('AI customise panels load only through next/dynamic', () => {
     assert.doesNotMatch(src, new RegExp(`^import[^;]*from\\s+'${mod.replace('.', '\\.')}'`, 'm'), f);
     assert.match(src, new RegExp(`import\\('${mod.replace('.', '\\.')}'\\)`), f);
   }
-  const { bad } = heavyReached(['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds'].map((f) => `components/${f}.tsx`));
+  const { bad } = heavyReached(['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds', 'KitHero'].map((f) => `components/${f}.tsx`));
   assert.deepEqual(bad, []);
 });
 
@@ -129,4 +129,13 @@ test('next-auth stays out of the home, shop and cart bundles and the root layout
   };
   for (const f of entries) if (existsSync(join(src, f))) walk(join(src, f));
   assert.ok(seen.size > 20, 'the walk found the graph');
+});
+
+// /drones and /robotics: the hero kit (three) loads only through KitHero's next/dynamic, and the landing graphs never reach three statically
+test('/drones and /robotics static graphs never reach three, the CSG or a mesh builder', () => {
+  const { bad, seen } = heavyReached(['app/drones/page.tsx', 'app/robotics/page.tsx']);
+  assert.deepEqual(bad, []);
+  assert.ok(seen.size > 3, 'the walk found the graph');
+  const src = readFileSync(new URL('../components/KitHero.tsx', import.meta.url), 'utf8');
+  assert.match(src, /dynamic\(\(\) => import\('\.\/ProductDetail'\)/);
 });

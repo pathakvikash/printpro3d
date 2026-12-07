@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { fitsBed, quote, type MeshStats } from './quote.ts';
 import { kitPartByKey } from './kits/adapt.ts';
+import { paletteLabel, type PaletteKey } from './palette.ts';
 import type { OrderLine } from './notify.ts';
 import { findJobByFile } from './aiJobs.ts';
 import { orderInfo } from './designProjects.ts';
@@ -97,11 +98,11 @@ export async function priceModel(file: string, material: string, qty: number): P
 
 /** A kit part line: the mesh is rebuilt from the kit file (builder + validated config) or read from the STL file we ship in public/models/kits;
  * the price is quote() of that mesh. `key` and `cfg` must already be checked (orderChecks); the client's label and price are never read. */
-export async function priceKit(key: string, cfg: Cfg, qty: number, budget?: Budget): Promise<SavedLine> {
+export async function priceKit(key: string, cfg: Cfg, qty: number, budget?: Budget, colors?: Record<string, PaletteKey>): Promise<SavedLine> {
   const hit = kitPartByKey(key);
   if (!hit) throw new Error('unknown kit part');
   const { source, part } = hit;
-  const config = Object.entries(cfg).map(([k, v]) => `${k}: ${v}`).join(', ');
+  const config = [...Object.entries(cfg).map(([k, v]) => `${k}: ${v}`), ...Object.entries(colors ?? {}).map(([k, v]) => `colour ${k}: ${paletteLabel(v)}`)].join(', '); // the colour asked for is shown to the owner, never priced
   const base = { kind: 'kit' as const, id: key, itemName: `${source.title}: ${part.label}`, config, cfg, qty, material: part.material };
   const r = await partStats(key, cfg, { kit: key, cfg }, budget);
   if ('review' in r) return reviewLine(base, r.review);
@@ -111,8 +112,8 @@ export async function priceKit(key: string, cfg: Cfg, qty: number, budget?: Budg
 }
 
 /** A template line, same rules as a kit line (cache, budget, review instead of rejection when the build fails). */
-export async function priceTpl(tpl: TemplateDef, cfg: Cfg, qty: number, budget?: Budget): Promise<SavedLine> {
-  const config = tpl.fields.map((f) => `${f.label}: ${f.type === 'select' ? f.options.find((o) => o.value === cfg[f.key])?.label : cfg[f.key]}`).join(', ');
+export async function priceTpl(tpl: TemplateDef, cfg: Cfg, qty: number, budget?: Budget, colors?: Record<string, PaletteKey>): Promise<SavedLine> {
+  const config = [...tpl.fields.map((f) => `${f.label}: ${f.type === 'select' ? f.options.find((o) => o.value === cfg[f.key])?.label : cfg[f.key]}`), ...Object.entries(colors ?? {}).map(([, v]) => `colour: ${paletteLabel(v)}`)].join(', '); // asked for, never priced
   const base = { kind: 'tpl' as const, id: tpl.id, itemName: tpl.name, config, cfg, qty, material: tpl.material };
   let r: Stats;
   try {

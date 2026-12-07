@@ -346,9 +346,9 @@ export function assembly(config: Cfg = defaults): AssemblyPart[] {
     ({ id, label, material: 'bought', size, position, rotation: [0, 0, 0], explode, bought: true, ...o });
   SIGNS.forEach(([sx, sy], i) => {
     const x = sx * d.a, y = sy * d.a;
-    parts.push(bought(`motor${i + 1}`, `Motor ${i + 1}`, [11, 11, 8], [x, y, HUB_H + 4], [sx * 12, sy * 12, 16], { shape: 'cylinder' }));
+    parts.push(bought(`motor${i + 1}`, `Motor ${i + 1}`, [12, 12, 8], [x, y, HUB_H + 4], [sx * 12, sy * 12, 16], { shape: 'cylinder' }));
     // props turn in alternate directions; rpm is a display speed, not the real one
-    parts.push(bought(`prop${i + 1}`, `Propeller ${i + 1}`, [d.prop, d.prop, 1.2], [x, y, HUB_H + 8.8], [sx * 12, sy * 12, 30], { shape: 'cylinder', spin: { axis: [0, 0, 1], rpm: sx * sy > 0 ? 300 : -300 } }));
+    parts.push(bought(`prop${i + 1}`, `Propeller ${i + 1}`, [d.prop, d.prop, 1.2], [x, y, HUB_H + 8.8], [sx * 12, sy * 12, 30], { shape: 'cylinder', prop: { blades: 3, pitchIn: 1.5, hubMm: 12 }, spin: { axis: [0, 0, 1], rpm: sx * sy > 0 ? 300 : -300 } }));
   });
   parts.push(bought('aio', 'AIO flight controller', [27, 27, 1.6], [0, 0, BOSS_H + 0.8], [0, 0, 16], { rotation: [0, 0, 45] }));
   parts.push(bought('battery', 'LiPo battery 1S', [30, 17, 9], [0, 0, -TAB.z - 4.5], [0, 0, -26]));

@@ -119,7 +119,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       </section>
 
       <div className="border-b border-gray-200 bg-white py-10 dark:border-gray-800 dark:bg-gray-950">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6"><CompleteBuilds limit={8} id="complete-builds-h" /></div>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6"><CompleteBuilds featured="drones" limit={4} id="home-drones-h" title="Drones" lead="Printed frames and parts for FPV, whoop, pocket and helicopter builds." /></div>
+      </div>
+
+      <div className="border-b border-gray-200 bg-white py-10 dark:border-gray-800 dark:bg-gray-950">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6"><CompleteBuilds featured="robots" limit={4} id="home-robots-h" title="Robots" lead="Rovers, walkers, arms and desk robots, printed to order." /></div>
       </div>
 
       <div className="border-b border-gray-200 bg-white px-4 py-4 dark:border-gray-800 dark:bg-gray-950 sm:px-6">

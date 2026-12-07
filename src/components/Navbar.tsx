@@ -11,14 +11,14 @@ import { business, phoneHref } from '@/lib/contact';
 import { useAccountUser } from '@/lib/sessionClient';
 
 const LINKS = [
+  { href: '/drones', label: 'Drones' },
+  { href: '/robotics', label: 'Robotics' },
   { href: '/shop', label: 'Shop' },
-  { href: '/laser', label: 'Laser cutting' },
   { href: '/playground', label: 'Playground' },
+  { href: '/laser', label: 'Laser cutting' },
 ];
 // the account/settings menu; Theme is a button, added by the menu itself
 const MENU_LINKS = [
-  { href: '/drones', label: 'Drones' },
-  { href: '/robotics', label: 'Robotics' },
   { href: '/track', label: 'Track order' },
   { href: '/playground?mode=build', label: 'My designs' },
   { href: '/my-items', label: 'My items' },

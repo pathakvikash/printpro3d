@@ -42,7 +42,7 @@ type Ctx = { material: MaterialKey; layerMm: number; view: View; clipZ: number; 
 
 /** Stage background: follows the site theme, flat with a faint vignette. Shared with the loading overlay. */
 export const STAGE_BG = 'bg-[radial-gradient(110%_110%_at_50%_45%,#f4f3ef,#e6e4de)] dark:bg-[radial-gradient(110%_110%_at_50%_45%,#1c1f26,#14161b)]';
-const StageCtx = createContext<Ctx>({ material: 'PETG', layerMm: TRUE_LAYER_MM * CARD_EXAGGERATION, view: 'solid', clipZ: 1e4 });
+export const StageCtx = createContext<Ctx>({ material: 'PETG', layerMm: TRUE_LAYER_MM * CARD_EXAGGERATION, view: 'solid', clipZ: 1e4 });
 
 /** Tracks the html `dark` class (set by the theme toggle). */
 export function useDark() {

@@ -8,11 +8,11 @@ import ItemDetail from './ShopItem';
 import { TemplateDetail } from './TemplateShop';
 import Recommendations from './Recommendations';
 
-export default function ProductDetail({ id }: { id: string }) {
+export default function ProductDetail({ id, embedded }: { id: string; embedded?: boolean }) {
   const p = productById(id);
   const t = templateById(id);
   const k = kitById(id);
-  if (k) return <KitDetail kit={k} />;
+  if (k) return <KitDetail kit={k} embedded={embedded} />;
   if (!p && !t) return null;
   return (
     <div className="space-y-6">

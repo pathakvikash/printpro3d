@@ -5,7 +5,8 @@ import { MAX_KIT_LINES, parseCart, type CartLine } from './cart.ts';
 import { KITS, boughtPartIds, kitBlocked, kitLines, kitById } from './kits.ts';
 import { isKitKey, kitPartByKey, kitPartMesh } from './kits/adapt.ts';
 import { checkEntry, mergeChecked } from './orderChecks.ts';
-import { priceKit } from './orderPricing.ts';
+import { priceKit, priceTpl } from './orderPricing.ts';
+import { defaultCfg, templateById } from './templateDefs.ts';
 import { partById } from './parts.ts';
 import { meshStats, quote } from './quote.ts';
 import { shopCat } from './catalog.ts';
@@ -99,4 +100,38 @@ test('mergeChecked: the same kit part and config merges; the kit-line cap and MA
   assert.throws(() => mergeChecked([a, checkEntry({ kind: 'kit', id: 'heli-kit:skid', cfg, qty: 99 }, 2)]), /quantity over/);
   const lines = kitLines(kitById('robot-dog')!, () => 1).concat(kitLines(kitById('desk-pet')!, () => 1)) as Extract<CartLine, { kind: 'kit' }>[];
   assert.throws(() => mergeChecked(lines.map((l, i) => checkEntry({ kind: 'kit', id: l.id, cfg: l.cfg, qty: 1 }, i + 1))), /different kit parts/);
+});
+
+test('kit colours survive checkEntry, merging and the owner line; an unknown colour or part is rejected', async () => {
+  const kit = { kind: 'kit', id: 'rc-car:gear', cfg: {}, qty: 1 };
+  const red = checkEntry({ ...kit, colors: { gear: 'red' } }, 1);
+  assert.deepEqual(red.kind === 'kit' && red.colors, { gear: 'red' });
+  assert.equal(mergeChecked([red, checkEntry({ ...kit, colors: { gear: 'blue' } }, 2)]).length, 2); // different colour: separate lines
+  assert.equal(mergeChecked([red, checkEntry({ ...kit, colors: { gear: 'red' } }, 2)]).length, 1);
+  assert.throws(() => checkEntry({ ...kit, colors: { gear: 'pink' } }, 1), /item 1: unknown colour/);
+  assert.throws(() => checkEntry({ ...kit, colors: { nope: 'red' } }, 1), /item 1: unknown part/);
+  const line = await priceKit('rc-car:gear', {}, 1, undefined, red.kind === 'kit' ? red.colors : undefined);
+  assert.match(line.config ?? '', /colour gear: Red/);
+  assert.deepEqual(line.quote, (await priceKit('rc-car:gear', {}, 1)).quote); // no price effect
+});
+
+test('template line colours survive parseCart, checkEntry and merging; an unknown colour is rejected; price unchanged', async () => {
+  const t = templateById('prop-guard')!;
+  const tpl = { kind: 'tpl', id: t.id, cfg: defaultCfg(t), qty: 1 };
+  const red = checkEntry({ ...tpl, colors: { [t.id]: 'red' } }, 1);
+  assert.deepEqual(red.kind === 'tpl' && red.colors, { [t.id]: 'red' });
+  assert.equal(mergeChecked([red, checkEntry({ ...tpl, colors: { [t.id]: 'blue' } }, 2)]).length, 2);
+  assert.equal(mergeChecked([red, checkEntry({ ...tpl, colors: { [t.id]: 'red' } }, 2)]).length, 1);
+  assert.throws(() => checkEntry({ ...tpl, colors: { [t.id]: 'pink' } }, 1), /item 1: unknown colour/);
+  assert.throws(() => checkEntry({ ...tpl, colors: { other: 'red' } }, 1), /item 1: unknown part/);
+  const cart = parseCart([{ ...tpl, unitPrice: 5, colors: { [t.id]: 'red' } }, { ...tpl, unitPrice: 5, colors: { [t.id]: 'pink' } }]);
+  assert.deepEqual(cart[0].kind === 'tpl' && cart[0].colors, { [t.id]: 'red' });
+  assert.equal(cart[1].kind === 'tpl' && cart[1].colors, undefined); // bad map stripped, line kept
+  const line = await priceTpl(t, defaultCfg(t), 1, undefined, red.kind === 'tpl' ? red.colors : undefined);
+  assert.match(line.config ?? '', /colour: Red/);
+  assert.deepEqual(line.quote, (await priceTpl(t, defaultCfg(t), 1)).quote);
+});
+
+test('a kit line only accepts a colour for its own part', () => {
+  assert.throws(() => checkEntry({ kind: 'kit', id: 'rc-car:gear', cfg: {}, qty: 1, colors: { chassis: 'red' } }, 1), /unknown part/);
 });

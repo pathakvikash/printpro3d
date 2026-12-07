@@ -84,3 +84,15 @@ test('design lines: parsed, keyed by project and material, estimate dropped when
   assert.equal(lineTotal(l), 120);
   assert.equal(lineTotal(setQty([l], lineKey(l), 3)[0]), null);
 });
+
+test('kit line colours: kept by parseCart, part of the line key, a bad colour map is dropped', () => {
+  const kit = (colors?: unknown) => ({ kind: 'kit', id: 'rc-car:gear', label: 'Gear', cfg: {}, qty: 1, unitPrice: 5, ...(colors ? { colors } : {}) });
+  const [a] = parseCart([kit({ gear: 'red' })]);
+  assert.deepEqual(a.kind === 'kit' && a.colors, { gear: 'red' });
+  const [b] = parseCart([kit()]), [c] = parseCart([kit({ gear: 'pink' })]);
+  assert.equal(b.kind === 'kit' && b.colors, undefined);
+  assert.equal(c.kind === 'kit' && c.colors, undefined); // unknown colour stripped, line kept
+  assert.notEqual(lineKey(a), lineKey(b));
+  assert.equal(addLine([a], b).length, 2); // a different colour is a different line
+  assert.equal(addLine([a], a).length, 1);
+});
