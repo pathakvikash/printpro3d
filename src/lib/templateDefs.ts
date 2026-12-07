@@ -224,7 +224,7 @@ export const TEMPLATES: TemplateDef[] = [
     blurb: 'A one-piece flat frame with 3, 4 (true X) or 6 arms, a centre plate with 20 x 20 mm stack holes and a motor pad with shaft hole and 4 bolt holes at each arm end. Arm length follows the prop size you pick, so the props clear each other. Motor and stack patterns are typical: check yours. Flight controller, tail servo for a tricopter and all electronics are not included.',
     fields: [
       sel('arms', 'Arms', [['3', '3 (tricopter layout)'], ['4', '4 (quad, true X)'], ['6', '6 (hexacopter)']], '4'),
-      sel('prop', 'Largest prop', [['31', '31 mm (whoop)'], ['51', '2 inch (51 mm)'], ['76', '3 inch (76.2 mm)']], '76', 'Sets the arm length: neighbouring props keep about 10 mm between their tips'),
+      sel('prop', 'Largest prop', [['31', '31 mm (whoop)'], ['50.8', '2 inch (50.8 mm)'], ['76.2', '3 inch (76.2 mm)']], '76.2', 'Sets the arm length: neighbouring props keep at least 10 mm between their tips and clear the centre plate'),
       sel('motor', 'Motor bolt square', [['12', '12 x 12 mm (M2, typical)'], ['16', '16 x 16 mm (M3, typical)']], '12'),
       rng('t', 'Thickness', 2.5, 5, 0.5, 3),
     ],

@@ -27,7 +27,7 @@ const COPY: Record<HobbyTopic, { builds: string; templates: string; design: stri
   },
   robotics: {
     builds: 'Robots and RC cars',
-    templates: 'Wheels, mounts and gear-box parts',
+    templates: 'Robot parts you can size yourself',
     design: 'Wheels, motor mounts, chassis plates and brackets rebuild to your measurements. Or describe the robot to the AI and refine the blueprint.',
     honest: 'Fit depends on the exact motor, servo and board you buy, so check the sizes against the part page and print one test piece first. Printed gears and wheels wear faster than metal ones.',
   },

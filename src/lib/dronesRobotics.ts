@@ -26,7 +26,7 @@ export const HOBBY_DEMOS: Record<HobbyTopic, [DemoId, string, string][]> = {
     ['rover', 'Wheeled rover', 'Drives a loop. Rover kit, RC cars, wheel and chassis templates. We have no tracked chassis yet.'],
     ['biped', 'Biped walker', 'A cyclic joint gait. Small biped humanoid kit. A walking robot needs tuning on your own servos.'],
     ['quadruped', 'Quadruped walker', 'Diagonal trot. Quadruped robot dog kit.'],
-    ['arm', 'Robot arm, pick and place', 'Joint angles move in a loop. 6-axis arm kit (SO-101).'],
+    ['arm', 'Robot arm, pick and place', 'Picks a block up and puts it down on the other side, in a loop. 6-axis arm kit (SO-101).'],
     ['hand', 'Robotic hand', 'Fingers curl around a ball. The finger template prints the link bars of one finger; pins, tendon and servo are yours.'],
   ],
 };

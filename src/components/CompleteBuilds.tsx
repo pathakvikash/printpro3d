@@ -25,8 +25,9 @@ function Thumb({ kit }: { kit: KitMeta }) {
     return () => { on = false; io.disconnect(); };
   }, [mod]);
   return (
-    <span ref={ref} aria-hidden className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-indigo-50 text-indigo-500 dark:bg-indigo-500/10 dark:text-indigo-300">
+    <span ref={ref} aria-hidden className="relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 overflow-hidden bg-indigo-50 text-indigo-500 dark:bg-indigo-500/10 dark:text-indigo-300">
       <Icon name="cube" className="h-12 w-12" />
+      <span className="text-xs font-medium">Loading 3D preview…</span>
       {mod && <span className="absolute inset-0 bg-white dark:bg-gray-900"><mod.KitThumbById id={kit.id} /></span>}
     </span>
   );

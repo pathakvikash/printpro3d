@@ -31,10 +31,10 @@ export default function HobbyDemo({ id, title, note }: { id: DemoId; title: stri
         {on ? <HobbyScene id={id} run={run} /> : (
           <div className="flex h-full items-center justify-center text-indigo-500 dark:text-indigo-300"><Icon name="cube" className="h-12 w-12" /></div>
         )}
-        <button type="button" onClick={() => (on && !reduce ? setPaused((p) => !p) : (setOn(true), setPaused(false)))} aria-label={on && run ? `Pause ${title} demo` : `Play ${title} demo`}
+        {!(on && reduce) && <button type="button" onClick={() => (on ? setPaused((p) => !p) : setOn(true))} aria-label={on && !paused ? `Pause ${title} demo` : `Play ${title} demo`}
           className="absolute bottom-2 right-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
-          <Icon name="play" className="h-4 w-4" />{on && run ? 'Pause' : 'Play demo'}
-        </button>
+          <Icon name="play" className="h-4 w-4" />{on && !paused ? 'Pause' : 'Play demo'}
+        </button>}
       </div>
       <div className="p-4">
         <h3 className="font-semibold text-gray-900 dark:text-gray-100">{title}</h3>

@@ -530,7 +530,8 @@ function wheelHub(c: Cfg): Built {
 function multirotorFrame(c: Cfg): Built {
   const n = Number(c.arms), prop = Number(c.prop), T = c.t as number, sp = Number(c.motor);
   const GAP = 10, ARM = 8, A0 = 12, PLATE = 44, SHAFT = 6, BOLT = 2.2, PAD = sp === 16 ? 30 : 26;
-  const R = Math.max(34, (prop + GAP) / (2 * Math.sin(Math.PI / n)));
+  // neighbouring tips keep GAP, and no prop sweeps over the centre plate (the stack): matters for 3 arms
+  const R = Math.max(34, (prop + GAP) / (2 * Math.sin(Math.PI / n)), prop / 2 + PLATE / 2);
   const sh: Shape[] = [cyl(PLATE, 0, 0, 0, T)];
   const base = n === 4 ? 45 : n === 3 ? 90 : 0;
   const pts: [number, number][] = [];
@@ -547,7 +548,7 @@ function multirotorFrame(c: Cfg): Built {
   for (const x of [-10, 10]) for (const y of [-10, 10]) { sh.push(cyl(BOLT, x, y, -1, T + 1, 'hole')); holes++; }
   return {
     shapes: sh, holes, parts: 1,
-    description: `A one-piece ${n}-arm frame, ${r1(T)} mm thick: ${n} arms ${ARM} mm wide reach ${r1(R)} mm from the centre so ${r1(prop)} mm props keep about ${GAP} mm between tips. Each arm ends in a ${PAD} mm motor pad with a ${SHAFT} mm shaft hole and 4 ${BOLT} mm bolt holes on a ${sp} x ${sp} mm square. The ${PLATE} mm centre plate has 4 stack holes on 20 x 20 mm. Typical patterns: check your motors and board.`,
+    description: `A one-piece ${n}-arm frame, ${r1(T)} mm thick: ${n} arms ${ARM} mm wide reach ${r1(R)} mm from the centre so ${r1(prop)} mm props keep at least ${GAP} mm between tips and stay clear of the centre plate. Each arm ends in a ${PAD} mm motor pad with a ${SHAFT} mm shaft hole and 4 ${BOLT} mm bolt holes on a ${sp} x ${sp} mm square. The ${PLATE} mm centre plate has 4 stack holes on 20 x 20 mm. Typical patterns: check your motors and board.`,
   };
 }
 

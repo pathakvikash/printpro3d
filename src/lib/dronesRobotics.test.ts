@@ -26,3 +26,15 @@ test('robot levels cover every robotics kit once; every demo has a note and ever
   for (const t of ['drones', 'robotics'] as const) for (const [, title, note] of HOBBY_DEMOS[t]) assert.ok(title && note.length > 20);
   assert.ok(HOBBY_DEMOS.drones.length >= 5 && HOBBY_DEMOS.robotics.length >= 6);
 });
+
+test('multirotor frame: every arm count and prop keeps tip clearance and no prop sweeps over the centre plate', async () => {
+  const { buildTemplate } = await import('./templates.ts');
+  const { templateById, defaultCfg } = await import('./templateDefs.ts');
+  const t = templateById('multirotor-frame')!;
+  for (const arms of ['3', '4', '6']) for (const prop of ['31', '50.8', '76.2']) {
+    const d = buildTemplate(t, { ...defaultCfg(t), arms, prop }).description;
+    const R = Number(/reach ([\d.]+) mm/.exec(d)![1]), n = Number(arms), p = Number(prop);
+    assert.ok(2 * R * Math.sin(Math.PI / n) - p >= 9.9, `${arms}/${prop}: tips ${d}`);
+    assert.ok(R - p / 2 >= 22 - 0.05, `${arms}/${prop}: prop over the 44 mm plate (R ${R})`);
+  }
+});
