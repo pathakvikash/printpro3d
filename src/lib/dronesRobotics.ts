@@ -3,7 +3,7 @@
 import type { PartCategory } from './parts.ts';
 
 export type HobbyTopic = 'drones' | 'robotics';
-export type DemoId = 'quad' | 'cinewhoop' | 'tri' | 'hex' | 'plane' | 'biped' | 'quadruped' | 'arm' | 'hand' | 'rover' | 'pet' | 'jumper';
+export type DemoId = 'quad' | 'cinewhoop' | 'tri' | 'hex' | 'plane' | 'biped' | 'quadruped' | 'arm' | 'hand' | 'rover' | 'pet' | 'jumper' | 'writer' | 'wheel' | 'treatball' | 'boat' | 'catapult' | 'spinner' | 'marble';
 
 /** robotics kits grouped by level; /drones has no levels */
 export const ROBOT_LEVELS: { title: string; blurb: string; kits: string[] }[] = [
@@ -28,9 +28,20 @@ export const HOBBY_DEMOS: Record<HobbyTopic, [DemoId, string, string][]> = {
     ['biped', 'Biped walker', 'A cyclic joint gait. Small biped humanoid kit. A walking robot needs tuning on your own servos.'],
     ['quadruped', 'Quadruped walker', 'Diagonal trot. Quadruped robot dog kit.'],
     ['arm', 'Robot arm, pick and place', 'Picks a block up and puts it down on the other side, in a loop. 6-axis arm kit (SO-101).'],
+    ['writer', 'Writing arm', 'Writes \'Hello\' in ink on a sheet of paper, lifts the pen between letters and loops. Animation only: the writing-arm template prints the links, base and pen clamp; servos, pen and controller are yours.'],
     ['hand', 'Robotic hand', 'Fingers curl around a ball. The finger template prints the link bars of one finger; pins, tendon and servo are yours.'],
   ],
 };
+
+/** Demos shown on /shop (pets, boats, moving toys), same tap-to-load tiles. [id, title, honest note] */
+export const SHOP_DEMOS: [DemoId, string, string][] = [
+  ['wheel', 'Hamster wheel', 'The running wheel spins on its stand. Animation only; fit a bought 608 bearing and check the wheel size suits your hamster.'],
+  ['treatball', 'Treat ball', 'A treat ball rolls and drops a treat through its hole. Animation only, no hamster involved.'],
+  ['boat', 'RC boat hull', 'A hull cuts across the water with a wake. Animation only: seal the print and check buoyancy before it goes near water.'],
+  ['catapult', 'Desk catapult', 'The arm swings and tosses a soft ball in an arc. Animation only; aim it away from faces.'],
+  ['spinner', 'Gear fidget spinner', 'Two meshing gear spinners turn together. Animation only; bearings are bought parts.'],
+  ['marble', 'Marble run piece', 'A marble rolls down a zigzag ramp and loops back. Animation only.'],
+];
 
 export const HOBBY_PAGES: Record<HobbyTopic, { kits: string[]; templates: string[]; partCategories: PartCategory[] }> = {
   drones: {
@@ -40,7 +51,7 @@ export const HOBBY_PAGES: Record<HobbyTopic, { kits: string[]; templates: string
   },
   robotics: {
     kits: ROBOT_LEVELS.flatMap((l) => l.kits),
-    templates: ['robot-finger', 'robot-gripper', 'servo-bracket', 'sensor-mount', 'motor-wheel', 'motor-mount', 'robot-chassis', 'spacer-set', 'rc-bumper'],
+    templates: ['robot-hand', 'writing-arm', 'robot-finger', 'robot-gripper', 'servo-bracket', 'sensor-mount', 'motor-wheel', 'motor-mount', 'robot-chassis', 'spacer-set', 'rc-bumper'],
     partCategories: ['gearmotor', 'servo', 'board', 'wheel', 'hardware'],
   },
 };
