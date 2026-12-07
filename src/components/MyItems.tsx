@@ -11,7 +11,7 @@ import { MATERIALS, MAX_QTY, fitsBed, quote, type MaterialKey } from '@/lib/quot
 import { removeItem, toCartLine, updateItem, type MyItem } from '@/lib/myItems';
 
 // three.js loads only when a preview is asked for
-const ModelViewer = dynamic(() => import('./ModelViewer'), { ssr: false, loading: () => <p role="status" className="p-4 text-center text-sm text-gray-500">Loading preview…</p> });
+const ModelViewer = dynamic(() => import('./ModelViewer'), { ssr: false, loading: () => <p role="status" className="p-4 text-center text-sm text-gray-600 dark:text-gray-400">Loading preview…</p> });
 
 const MATERIAL_KEYS = Object.keys(MATERIALS) as MaterialKey[];
 
@@ -82,7 +82,7 @@ export default function MyItems() {
 
   const commit = (next: MyItem[]) => { setItems(next); storeItems(next); };
 
-  if (items === null) return <p role="status" className="text-sm text-gray-500">Loading…</p>;
+  if (items === null) return <p role="status" className="text-sm text-gray-600 dark:text-gray-400">Loading…</p>;
   if (items.length === 0) {
     return (
       <div className={card}>

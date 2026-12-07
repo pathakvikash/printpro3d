@@ -59,7 +59,7 @@ export default function Footer() {
             <dl className="mt-3 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
               {rows.map((r) => (
                 <div key={r.label}>
-                  <dt className="text-xs uppercase tracking-wider text-gray-500">{r.label}</dt>
+                  <dt className="text-xs uppercase tracking-wider text-gray-400">{r.label}</dt>
                   <dd className="text-gray-300">{r.href ? <a href={r.href} className="hover:text-white">{r.value}</a> : r.value}</dd>
                 </div>
               ))}

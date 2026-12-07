@@ -11,7 +11,7 @@ export default function Logo({ size = 28, showWordmark = true, className = '' }:
       </svg>
       {showWordmark && (
         <span aria-hidden='true' className='font-bold leading-none tracking-tight' style={{ fontSize: size * 0.75 }}>
-          PrintPro<span className='text-indigo-500 dark:text-indigo-400'>3D</span>
+          PrintPro<span className='text-indigo-600 dark:text-indigo-400'>3D</span>
         </span>
       )}
     </span>

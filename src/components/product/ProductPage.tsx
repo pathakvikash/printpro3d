@@ -17,7 +17,7 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
   { icon: 'link', title: 'Pay after we confirm', text: 'You get a payment link once the order is confirmed.' },
   { icon: 'truck', title: 'We print and ship', text: 'Delivered within India.' },
 ];
-const GUARANTEES = ['Every order is reviewed before it is printed', 'You pay only after we confirm', 'India only, for now'];
+const GUARANTEES: [IconName, string][] = [['userCheck', 'Every order is reviewed before it is printed'], ['link', 'You pay only after we confirm'], ['pin', 'India only, for now']];
 
 const sec = 'scroll-mt-32 space-y-5 border-t border-gray-200 pt-10 dark:border-gray-800';
 
@@ -28,11 +28,11 @@ export default function ProductPage({ id }: { id: string }) {
   const photo = kitById(id)?.finished?.photos?.[0];
   return (
     <div className="pb-16">
-      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-gray-500 dark:text-gray-400">
+      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-gray-600 dark:text-gray-400">
         <ol className="flex flex-wrap items-center gap-1.5">
-          <li><Link href="/shop" className={`hover:text-indigo-600 ${focusRing}`}>Shop</Link></li>
+          <li><Link href="/shop" className={`hover:text-indigo-600 dark:hover:text-indigo-300 ${focusRing}`}>Shop</Link></li>
           <li aria-hidden>/</li>
-          <li><Link href={s.categoryId === 'drone-rc' ? '/drones' : s.categoryId === 'robotics' ? '/robotics' : '/shop'} className={`hover:text-indigo-600 ${focusRing}`}>{s.categoryLabel}</Link></li>
+          <li><Link href={s.categoryId === 'drone-rc' ? '/drones' : s.categoryId === 'robotics' ? '/robotics' : '/shop'} className={`hover:text-indigo-600 dark:hover:text-indigo-300 ${focusRing}`}>{s.categoryLabel}</Link></li>
           <li aria-hidden>/</li>
           <li aria-current="page" className="text-gray-900 dark:text-gray-100">{s.name}</li>
         </ol>
@@ -76,7 +76,7 @@ export default function ProductPage({ id }: { id: string }) {
       <div className="mt-10"><StatStrip items={d.strip} label="Key numbers" /></div>
 
       <section id="in-the-box" aria-labelledby="box-h" className={`mt-12 ${sec}`}>
-        <SectionHead id="box-h" eyebrow="In the box" title="What you get" />
+        <SectionHead id="box-h" eyebrow="In the box" icon="cube" title="What you get" />
         <div className="grid gap-6 md:grid-cols-2">
           <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
             <h3 className="font-semibold text-gray-900 dark:text-white">Included</h3>
@@ -84,18 +84,18 @@ export default function ProductPage({ id }: { id: string }) {
           </div>
           <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
             <h3 className="font-semibold text-gray-900 dark:text-white">Not included: electronics and hardware</h3>
-            <ul className="mt-3 space-y-2 text-sm text-gray-700 dark:text-gray-300">{d.notIncluded.map((y) => <li key={y} className="flex gap-2"><span aria-hidden className="mt-0.5 w-4 shrink-0 text-center text-gray-400">–</span>{y}</li>)}</ul>
+            <ul className="mt-3 space-y-2 text-sm text-gray-700 dark:text-gray-300">{d.notIncluded.map((y) => <li key={y} className="flex gap-2"><span aria-hidden className="mt-0.5 w-4 shrink-0 text-center text-gray-500 dark:text-gray-400">–</span>{y}</li>)}</ul>
           </div>
         </div>
       </section>
 
       <section id="configure" aria-label="Configure and quote" className={`mt-12 ${sec}`}>
-        <Eyebrow>Configure &amp; quote</Eyebrow>
+        <Eyebrow icon="gear">Configure &amp; quote</Eyebrow>
         <ProductDetail id={id} embedded />
       </section>
 
       <section id="specs" aria-labelledby="specs-h" className={`mt-12 ${sec}`}>
-        <SectionHead id="specs-h" eyebrow="Specs" title="Specifications" />
+        <SectionHead id="specs-h" eyebrow="Specs" icon="ruler" title="Specifications" />
         <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
           {d.specs.map((g) => (
             <table key={g.title} className="w-full border-b border-gray-200 text-left text-sm last:border-b-0 dark:border-gray-800">
@@ -116,7 +116,7 @@ export default function ProductPage({ id }: { id: string }) {
       </section>
 
       <section aria-labelledby="steps-h" className={`mt-12 ${sec}`}>
-        <SectionHead id="steps-h" eyebrow="How ordering works" title="From quote to your door" />
+        <SectionHead id="steps-h" eyebrow="How ordering works" icon="truck" title="From quote to your door" />
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((x, i) => (
             <li key={x.title} className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
@@ -126,11 +126,11 @@ export default function ProductPage({ id }: { id: string }) {
             </li>
           ))}
         </ol>
-        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-gray-800 dark:text-gray-200">{GUARANTEES.map((g) => <li key={g} className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{g}</li>)}</ul>
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-gray-800 dark:text-gray-200">{GUARANTEES.map(([ic, g]) => <li key={g} className="flex items-center gap-2"><Icon name={ic} className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{g}</li>)}</ul>
       </section>
 
       <section id="faq" aria-labelledby="faq-h" className={`mt-12 ${sec}`}>
-        <SectionHead id="faq-h" eyebrow="FAQ" title="Questions" />
+        <SectionHead id="faq-h" eyebrow="FAQ" icon="bulb" title="Questions" />
         <div className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-950">
           {d.faq.map(([q, a]) => (
             <details key={q} className="group px-5 py-4">

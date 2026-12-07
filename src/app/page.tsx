@@ -31,10 +31,10 @@ export default function Home() {
   const drones = summaries(HOBBY_PAGES.drones.kits).slice(0, FEATURED);
   const robots = summaries(HOBBY_PAGES.robotics.kits).slice(0, FEATURED);
   const facts = [
-    { label: 'Largest part in one piece (mm)', value: `${BED_MM.x} × ${BED_MM.y} × ${BED_MM.z}` },
-    { label: 'Materials', value: Object.keys(MATERIALS).join(' · ') },
-    { label: 'File types', value: ALLOWED_EXTS.map((e) => e.replace('.', '').toUpperCase()).join(' · ') },
-    { label: 'Delivery', value: 'India only' },
+    { icon: 'ruler' as const, label: 'Largest part in one piece (mm)', value: `${BED_MM.x} × ${BED_MM.y} × ${BED_MM.z}` },
+    { icon: 'layers' as const, label: 'Materials', value: Object.keys(MATERIALS).join(' · ') },
+    { icon: 'file' as const, label: 'File types', value: ALLOWED_EXTS.map((e) => e.replace('.', '').toUpperCase()).join(' · ') },
+    { icon: 'truck' as const, label: 'Delivery', value: 'India only' },
   ];
   return (
     <>
@@ -60,10 +60,10 @@ export default function Home() {
       <div className="mx-auto max-w-7xl space-y-20 px-4 py-14 sm:px-6 sm:py-20">
         <StatStrip items={facts} label="Key facts" />
 
-        {[{ id: 'home-drones-h', title: 'Drones', lead: 'Printed frames and kits for FPV, whoop, pocket and helicopter builds.', items: drones, href: '/drones' }, { id: 'home-robots-h', title: 'Robots', lead: 'Desk pets, rovers, walkers and arms, printed to order.', items: robots, href: '/robotics' }].map((g) => (
+        {[{ id: 'home-drones-h', icon: 'drone' as const, title: 'Drones', lead: 'Printed frames and kits for FPV, whoop, pocket and helicopter builds.', items: drones, href: '/drones' }, { id: 'home-robots-h', icon: 'robot' as const, title: 'Robots', lead: 'Desk pets, rovers, walkers and arms, printed to order.', items: robots, href: '/robotics' }].map((g) => (
           <section key={g.id} aria-labelledby={g.id} className="space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <SectionHead id={g.id} eyebrow="Featured" title={g.title} lead={g.lead} />
+              <SectionHead id={g.id} eyebrow="Featured" icon={g.icon} title={g.title} lead={g.lead} />
               <Link href={g.href} className={btnSecondary}>See all {g.title.toLowerCase()}</Link>
             </div>
             <ProductGrid items={g.items} />
@@ -71,7 +71,7 @@ export default function Home() {
         ))}
 
         <section aria-labelledby="how-h" className="space-y-6">
-          <SectionHead id="how-h" eyebrow="How it works" title="Three steps" />
+          <SectionHead id="how-h" eyebrow="How it works" icon="clipboard" title="Three steps" />
           <ol className="grid gap-4 md:grid-cols-3">
             {STEPS.map((s, i) => (
               <li key={s.title} className="rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-950">
@@ -84,7 +84,7 @@ export default function Home() {
         </section>
 
         <section aria-labelledby="mat-h" className="space-y-6">
-          <SectionHead id="mat-h" eyebrow="Materials" title="Pick the plastic" lead={<>Words compare the four materials against each other. The price band is our rate per gram of printed weight. <Link href="/materials" className="font-medium text-indigo-600 underline underline-offset-4 dark:text-indigo-400">Full guide</Link></>} />
+          <SectionHead id="mat-h" eyebrow="Materials" icon="layers" title="Pick the plastic" lead={<>Words compare the four materials against each other. The price band is our rate per gram of printed weight. <Link href="/materials" className="font-medium text-indigo-600 underline underline-offset-4 dark:text-indigo-400">Full guide</Link></>} />
           <MaterialsTable id="mat-h" />
           <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
             <h3 className="flex flex-wrap items-center gap-3 font-semibold text-gray-900 dark:text-white">Tolerances (typical FDM){samplesAllowed() && <SampleBadge />}</h3>
@@ -94,7 +94,7 @@ export default function Home() {
         </section>
 
         <section aria-labelledby="faq-h" className="space-y-6">
-          <SectionHead id="faq-h" eyebrow="FAQ" title="Questions" />
+          <SectionHead id="faq-h" eyebrow="FAQ" icon="bulb" title="Questions" />
           <div className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-950">
             {FAQ.map(([q, a]) => (
               <details key={q} className="px-5 py-4"><summary className="cursor-pointer list-none font-medium text-gray-900 dark:text-white">{q}</summary><p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{a}</p></details>
