@@ -298,7 +298,7 @@ function Jumper() {
     top.current?.position.set(0, 0.03 + h.L, 0);
     if (body.current) body.current.rotation.set(h.roll, 0, h.pitch);
     ([-1, 1] as const).forEach((side, i) => {
-      const w = wings.current[i]; if (w) w.rotation.x = side * (h.dih + side * h.osc); // dihedral lifts the tip; osc is differential
+      const w = wings.current[i]; if (w) w.rotation.x = -side * h.dih + h.osc; // dihedral lifts the tip (rotation about X lowers the +z tip); osc rolls the pair differentially
       const sp = spin.current[i]; if (sp) sp.rotation.y += dt * h.rate * 170 * (i ? 1 : -1);
     });
     blurRotor(kit, h.rate);

@@ -30,7 +30,7 @@ const VIEW: Record<DemoId, View> = {
   tri: { pos: [1.75, 1.4, 2.1], at: [0, 0.4, 0], ground: 1.15, shadow: 2 },
   hex: { pos: [2.0, 1.6, 2.5], at: [0, 0.42, 0], ground: 1.25, shadow: 2 },
   plane: { pos: [0, 2.0, 4.2], at: [0, 0.95, 0], ground: 1.7, shadow: 2.6 },
-  jumper: { pos: [2.0, 1.3, 3.0], at: [0, 0.62, 0], ground: 0.9, shadow: 2 },
+  jumper: { pos: [2.2, 1.5, 3.4], at: [0, 0.68, 0], ground: 0.9, shadow: 2 },
   biped: { pos: [1.5, 1.1, 2.7], at: [0, 0.62, 0], ground: 1.1 },
   quadruped: { pos: [1.8, 1.1, 2.8], at: [0, 0.48, 0], ground: 1.3 },
   arm: { pos: [1.4, 2.0, 3.2], at: [0.3, 0.62, 0], ground: 1.5 },
