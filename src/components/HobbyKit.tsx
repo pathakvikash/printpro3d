@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, RoundedBox } from '@react-three/drei';
 import {
   BufferGeometry, CatmullRomCurve3, DoubleSide, ExtrudeGeometry, Group, InstancedMesh, MeshStandardMaterial, Object3D, Shape, TubeGeometry,
-  Vector3, CylinderGeometry, CircleGeometry, type Material,
+  Vector3, CylinderGeometry, CircleGeometry, CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Material,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -44,6 +44,8 @@ export const M = {
   ledWhite: std('#ffffff', 0.4, 0, { emissive: '#dfe8ff', emissiveIntensity: 1.4 }),
   eye: std('#8be9ff', 0.3, 0, { emissive: '#4fd8ff', emissiveIntensity: 1.8 }),
   strap: std('#e4e4e0', 0.8, 0),
+  leather: std('#9e1b1b', 0.42, 0),
+  seam: std('#b52222', 0.7, 0),
 };
 export const disposeMaterials = () => Object.values(M).forEach((m) => m.dispose());
 
@@ -74,11 +76,12 @@ export function Studs({ pts, r, h, m = M.alu, seg = 6, rot }: { pts: V3[]; r: nu
   const geo = useDisposable(() => new CylinderGeometry(r, r, h, seg), [r, h, seg]);
   useLayoutEffect(() => {
     const im = ref.current; if (!im) return;
-    const o = new Object3D();
+    const o = new Object3D(); // rot turns each stud about its own centre (on the mesh it would swing the positions too)
+    if (rot) o.rotation.set(...rot);
     pts.forEach((q, i) => { o.position.set(...q); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
     im.instanceMatrix.needsUpdate = true;
-  }, [pts]);
-  return <instancedMesh ref={ref} args={[geo, m, pts.length]} rotation={rot} frustumCulled={false} />;
+  }, [pts, rot]);
+  return <instancedMesh ref={ref} args={[geo, m, pts.length]} frustumCulled={false} />;
 }
 
 export function Cable({ pts, r = 0.006, m = M.black }: { pts: V3[]; r?: number; m?: Material }) {
@@ -126,13 +129,36 @@ export function Stage({ v, run }: { v: { ground: number; shadow?: number }; run:
   );
 }
 
-/** Slow orbit sway around the target so the model never looks pasted on. Not applied while the scene is a still. */
-export function CameraRig({ pos, at, run }: { pos: V3; at: V3; run: boolean }) {
-  useFrame(({ camera, clock }) => {
-    const a = run ? Math.sin(clock.elapsedTime * 0.22) * 0.32 : 0, c = Math.cos(a), s = Math.sin(a);
-    const dx = pos[0] - at[0], dz = pos[2] - at[2];
-    camera.position.set(at[0] + dx * c + dz * s, pos[1] + (run ? Math.sin(clock.elapsedTime * 0.17) * 0.08 : 0), at[2] - dx * s + dz * c);
-    camera.lookAt(at[0], at[1], at[2]);
+/**
+ * Frames the demo: the camera looks at `at` from direction `dir` and sits just far enough that the motion envelope (a box of
+ * half-size `half` around `at`) fills `fill` of the tile in both directions, whatever the tile's aspect (375 px phone or desktop).
+ * A slow orbit sway keeps the model from looking pasted on; none while the scene is a still.
+ */
+export const FOLLOW = 'hobby-follow';
+export function CameraRig({ dir, at, half, fill = 0.68, follow = 0, run }: { dir: V3; at: V3; half: V3; fill?: number; follow?: number; run: boolean }) {
+  const v = useMemo(() => ({ d: new Vector3(), r: new Vector3(), u: new Vector3(), up: new Vector3(0, 1, 0), c: new Vector3(), p: new Vector3(), aim: new Vector3(...at), first: true, obj: null as Object3D | null | undefined }), [at]);
+  useFrame(({ camera, clock, size, scene }, dt) => {
+    // follow > 0: the aim point trails the model (named FOLLOW) across the floor, so a flying model stays large in the tile
+    if (follow && !v.obj?.parent) v.obj = scene.getObjectByName(FOLLOW); // cached: no scene walk per frame
+    const target = follow ? v.obj : undefined;
+    if (target) {
+      target.getWorldPosition(v.p);
+      v.p.set(at[0] + v.p.x * follow, at[1] + v.p.y * follow * 0.6, at[2] + v.p.z * follow); // every model rests at the origin
+      if (v.first) v.aim.copy(v.p); else v.aim.lerp(v.p, 1 - Math.exp(-dt * 5));
+      v.first = false;
+    }
+    const A = target ? v.aim : v.aim.set(...at);
+    const t = clock.elapsedTime, a = run ? Math.sin(t * 0.22) * 0.32 : 0, ca = Math.cos(a), sa = Math.sin(a);
+    v.d.set(dir[0] * ca + dir[2] * sa, dir[1] + (run ? Math.sin(t * 0.17) * 0.06 : 0), -dir[0] * sa + dir[2] * ca).normalize();
+    v.r.crossVectors(v.up, v.d).normalize(); v.u.crossVectors(v.d, v.r);
+    const fov = ((camera as { fov?: number }).fov ?? 38) * Math.PI / 360, tv = Math.tan(fov) * fill, th = tv * (size.width / Math.max(1, size.height));
+    let dist = 0;
+    for (let i = 0; i < 8; i++) {
+      v.c.set(i & 1 ? half[0] : -half[0], i & 2 ? half[1] : -half[1], i & 4 ? half[2] : -half[2]);
+      const z = v.c.dot(v.d); dist = Math.max(dist, z + Math.abs(v.c.dot(v.r)) / th, z + Math.abs(v.c.dot(v.u)) / tv);
+    }
+    camera.position.set(A.x + v.d.x * dist, A.y + v.d.y * dist, A.z + v.d.z * dist);
+    camera.lookAt(A);
   });
   return null;
 }
@@ -161,19 +187,38 @@ function propGeometry(R: number, blades: number) {
   return merged;
 }
 
-export type RotorKit = { geo: BufferGeometry; disc: BufferGeometry; blade: MeshStandardMaterial; discMat: MeshStandardMaterial; R: number };
+export type RotorKit = { geo: BufferGeometry; disc: BufferGeometry; blade: MeshStandardMaterial; discMat: MeshBasicMaterial; R: number };
+/** blur disc texture: a faint dark sweep, a bright tip ring (visible on light and dark tiles) and one fading ghost per blade */
+function discTexture(blades: number) {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d')!, h = S / 2;
+  const body = x.createRadialGradient(h, h, h * 0.12, h, h, h);
+  body.addColorStop(0, 'rgba(40,44,52,0)'); body.addColorStop(0.5, 'rgba(40,44,52,0.22)'); body.addColorStop(0.88, 'rgba(40,44,52,0.3)');
+  body.addColorStop(0.9, 'rgba(245,247,250,0.75)'); body.addColorStop(0.97, 'rgba(245,247,250,0.6)'); body.addColorStop(1, 'rgba(30,32,38,0)');
+  x.fillStyle = body; x.beginPath(); x.arc(h, h, h, 0, Math.PI * 2); x.fill();
+  if (typeof x.createConicGradient === 'function') for (let b = 0; b < blades; b++) {
+    const a0 = (Math.PI * 2 * b) / blades, g = x.createConicGradient(a0, h, h);
+    g.addColorStop(0, 'rgba(20,22,26,0.55)'); g.addColorStop(0.09, 'rgba(20,22,26,0.14)'); g.addColorStop(0.16, 'rgba(20,22,26,0)'); g.addColorStop(1, 'rgba(20,22,26,0)');
+    x.fillStyle = g; x.beginPath(); x.moveTo(h, h); x.arc(h, h, h * 0.88, a0, a0 + 1.1); x.closePath(); x.fill();
+  }
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.center.set(0.5, 0.5);
+  return t;
+}
 export function useRotorKit(R: number, blades: number, tint = '#2a2d34'): RotorKit {
   const geo = useDisposable(() => propGeometry(R, blades), [R, blades]);
   const disc = useDisposable(() => { const g = new CircleGeometry(R * 1.0, 40); g.rotateX(-Math.PI / 2); return g; }, [R]);
   const blade = useDisposable(() => new MeshStandardMaterial({ color: tint, roughness: 0.45, metalness: 0.1, transparent: true, side: DoubleSide }), [tint]);
-  const discMat = useDisposable(() => new MeshStandardMaterial({ color: '#c9cfda', roughness: 1, metalness: 0, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide }), []);
+  const tex = useDisposable(() => discTexture(blades), [blades]);
+  const discMat = useDisposable(() => new MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide }), [tex]);
   return { geo, disc, blade, discMat, R };
 }
-/** rate 0..1 of full speed: blades fade out and the blur disc fades in as the prop speeds up */
-export function blurRotor(k: RotorKit, rate: number) {
+/** rate 0..1 of full speed: blades fade to a faint ghost and the blur disc fades in; the disc's ghosts drift like a camera's rolling blur */
+export function blurRotor(k: RotorKit, rate: number, dt = 0) {
   const n = smooth(rate * 1.15);
-  k.blade.opacity = 1 - 0.78 * n;
-  k.discMat.opacity = 0.2 * n;
+  k.blade.opacity = 1 - 0.82 * n;
+  k.blade.visible = k.blade.opacity > 0.02;
+  k.discMat.opacity = n;
+  if (k.discMat.map) k.discMat.map.rotation += dt * (0.6 + 2.4 * rate);
 }
 
 /** Brushless motor: stator base, copper windings seen through a gap, anodised bell (spins with the prop), nut and prop. Origin = motor mount top. */
@@ -191,9 +236,10 @@ export function MotorRotor({ kit, reg, i, color = '#e8561e', k = 1, nub = true }
         {nub && <Bx s={[0.012, 0.02, 0.008]} p={[0.0, 0.05, 0.07]} m={M.black} />}
         <Cy r={0.016} h={0.024} p={[0, 0.102, 0]} m={M.steel} seg={6} />
         <mesh geometry={kit.geo} material={kit.blade} position={[0, 0.118, 0]} />
-        <mesh geometry={kit.disc} material={kit.discMat} position={[0, 0.118, 0]} />
         <Cy r={0.011} h={0.01} p={[0, 0.132, 0]} m={M.alu} seg={6} />
       </group>
+      {/* the disc does not spin with the bell: its texture drifts slowly instead, so the ghosts never strobe */}
+      <mesh geometry={kit.disc} material={kit.discMat} position={[0, 0.17, 0]} renderOrder={1} />
     </group>
   );
 }
@@ -242,10 +288,10 @@ export function Flyer({ R, blades, rest, h = 0.9, span = 1, dirs, children, tint
     if (g) { g.rotation.order = 'YZX'; g.position.set(f.x, rest + f.y + Math.sin(t * 1.3) * 0.012 * f.lift, f.z); g.rotation.set(f.roll, f.yaw, f.pitch); }
     const w = f.rate * 170;
     spin.current.forEach((m, i) => { if (m) m.rotation.y += dt * w * (dirs[i] ?? 1); });
-    blurRotor(kit, f.rate);
+    blurRotor(kit, f.rate, dt);
     onFrame?.(f, t);
   });
-  return <group ref={root}>{children(reg, kit)}</group>;
+  return <group ref={root} name={FOLLOW}>{children(reg, kit)}</group>;
 }
 
 // ---------- two-link leg (hip at the origin, foot target relative to it; knee bends forward when bend = 1) ----------

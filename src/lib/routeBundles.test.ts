@@ -68,6 +68,12 @@ test('/drones and /robotics static import graphs never reach three, the CSG or a
   assert.doesNotMatch(demo, /^import[^;]*from\s+'\.\/HobbyScene'/m); // the animation (three) loads only on tap, via next/dynamic
   assert.match(demo, /dynamic\(\(\) => import\('\.\/HobbyScene'\)/);
   assert.ok(seen.size > 8, 'the walk found the graph');
+  // and once tapped, no runtime download either: drei's Environment fetches an HDR from a CDN when given preset/files, so the
+  // demos light with local Lightformers only
+  for (const f of ['HobbyScene', 'HobbyKit', 'HobbyDrones', 'HobbyRobots']) {
+    const src = readFileSync(new URL(`../components/${f}.tsx`, import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /\b(preset|files|path)=|https?:\/\/|useGLTF|useTexture|TextureLoader|\.hdr\b/, f);
+  }
 });
 
 // the layout loads CartDrawer on every page, so it counts too

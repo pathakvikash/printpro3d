@@ -2,6 +2,7 @@
 // Procedural animations for /drones and /robotics ("Play demo"). No assets, no downloads. This is an ANIMATION, not a physics result.
 // Loaded through next/dynamic from HobbyDemo only after a tap, so three never reaches the first load of those routes.
 import { useEffect } from 'react';
+
 import SafeCanvas from './WebGLCanvas';
 import { CameraRig, Stage, disposeMaterials } from './HobbyKit';
 import { DroneScene } from './HobbyDrones';
@@ -22,21 +23,22 @@ function Scene({ id }: { id: DemoId }) {
   }
 }
 
-// camera per demo, framed on the model and the space its motion covers; ground = radius of the soft floor disc (0: none)
-type View = { pos: [number, number, number]; at: [number, number, number]; ground: number; shadow?: number };
+// camera per demo (with follow, `at` is the aim when the model is at the origin): view direction, centre and half-size of the box the model sweeps through its motion (CameraRig fits it to the
+// tile); ground = radius of the soft floor disc (0: none)
+type View = { dir: [number, number, number]; at: [number, number, number]; half: [number, number, number]; ground: number; shadow?: number; follow?: number };
 const VIEW: Record<DemoId, View> = {
-  quad: { pos: [1.75, 1.4, 2.1], at: [0, 0.4, 0], ground: 1.15, shadow: 2 },
-  cinewhoop: { pos: [1.7, 1.3, 2.0], at: [0, 0.38, 0], ground: 1.05, shadow: 2 },
-  tri: { pos: [1.75, 1.4, 2.1], at: [0, 0.4, 0], ground: 1.15, shadow: 2 },
-  hex: { pos: [2.0, 1.6, 2.5], at: [0, 0.42, 0], ground: 1.25, shadow: 2 },
-  plane: { pos: [0, 2.0, 4.2], at: [0, 0.95, 0], ground: 1.7, shadow: 2.6 },
-  jumper: { pos: [2.2, 1.5, 3.4], at: [0, 0.68, 0], ground: 0.9, shadow: 2 },
-  biped: { pos: [1.5, 1.1, 2.7], at: [0, 0.62, 0], ground: 1.1 },
-  quadruped: { pos: [1.8, 1.1, 2.8], at: [0, 0.48, 0], ground: 1.3 },
-  arm: { pos: [1.4, 2.0, 3.2], at: [0.3, 0.62, 0], ground: 1.5 },
-  hand: { pos: [1.9, 1.3, 2.2], at: [0, 0.75, 0.1], ground: 0 },
-  rover: { pos: [0, 2.3, 2.7], at: [0, 0.1, 0], ground: 1.35 },
-  pet: { pos: [1.5, 0.9, 2.2], at: [0.05, 0.3, 0], ground: 0.8 },
+  quad: { follow: 0.85, dir: [1.75, 1.2, 2.1], at: [0, 0.4, 0], half: [0.68, 0.25, 0.68], ground: 1.0, shadow: 1.6 },
+  cinewhoop: { follow: 0.85, dir: [1.7, 1.2, 2.0], at: [0, 0.35, 0], half: [0.5, 0.25, 0.5], ground: 0.9, shadow: 1.6 },
+  tri: { follow: 0.85, dir: [1.75, 1.2, 2.1], at: [0, 0.38, 0], half: [0.6, 0.25, 0.6], ground: 1.0, shadow: 1.6 },
+  hex: { follow: 0.85, dir: [2.0, 1.4, 2.5], at: [0, 0.42, 0], half: [0.74, 0.3, 0.74], ground: 1.1, shadow: 1.6 },
+  plane: { follow: 0.75, dir: [0.4, 1.0, 4.2], at: [0, 0.58, 0], half: [1.0, 0.3, 0.9], ground: 1.3, shadow: 2.6 },
+  jumper: { follow: 1, dir: [2.2, 0.9, 3.4], at: [0, 0.6, 0], half: [0.3, 0.74, 0.6], ground: 0.8, shadow: 2 },
+  biped: { dir: [1.5, 1.0, 2.7], at: [0, 0.72, 0], half: [0.4, 0.72, 0.32], ground: 1.0 },
+  quadruped: { dir: [1.8, 1.0, 2.8], at: [0, 0.43, 0], half: [0.66, 0.46, 0.38], ground: 1.1 },
+  arm: { dir: [1.4, 1.5, 3.2], at: [0.3, 0.66, 0.1], half: [0.62, 0.66, 0.7], ground: 1.3 },
+  hand: { dir: [1.1, 0.5, 2.4], at: [-0.04, 0.62, 0.1], half: [0.36, 0.92, 0.3], ground: 0 },
+  rover: { follow: 0.6, dir: [0.6, 1.5, 2.7], at: [0, 0.18, 0], half: [0.66, 0.2, 0.66], ground: 0.95 },
+  pet: { dir: [1.5, 0.8, 2.2], at: [0.02, 0.47, 0], half: [0.72, 0.52, 0.32], ground: 0.8 },
 };
 
 // run=false: demand loop, so the scene draws once (the still pose) and the GPU idles. Transparent: the tile behind sets light/dark.
@@ -44,9 +46,9 @@ export default function HobbyScene({ id, run }: { id: DemoId; run: boolean }) {
   const v = VIEW[id];
   useEffect(() => disposeMaterials, []);
   return (
-    <SafeCanvas frameloop={run ? 'always' : 'demand'} dpr={[1, 1.5]} camera={{ position: v.pos, fov: 38 }} onCreated={({ camera }) => camera.lookAt(...v.at)}>
+    <SafeCanvas frameloop={run ? 'always' : 'demand'} dpr={[1, 1.5]} camera={{ position: v.dir, fov: 38 }}>
       <Stage v={v} run={run} />
-      <CameraRig pos={v.pos} at={v.at} run={run} />
+      <CameraRig dir={v.dir} at={v.at} half={v.half} fill={1} follow={v.follow} run={run} />
       <Scene id={id} />
     </SafeCanvas>
   );

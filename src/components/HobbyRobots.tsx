@@ -2,8 +2,8 @@
 // Robot demos: biped, quadruped, pick-and-place arm, hand, rover, desk pet. Animation only (not a physics result); procedural parts, no assets.
 import { useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Group, Vector3, type Mesh } from 'three';
-import { Ball, Bx, Cable, Cy, M, Servo, Studs, clamp, legAngles, lerp, smooth, smoother } from './HobbyKit';
+import { Group, LatheGeometry, Vector2, Vector3, type Mesh } from 'three';
+import { Ball, Bx, Cable, Cy, FOLLOW, M, Servo, Studs, clamp, legAngles, lerp, smooth, smoother, useDisposable } from './HobbyKit';
 
 type V3 = [number, number, number];
 type Rig = { hip: Group | null; knee: Group | null; ankle: Group | null };
@@ -216,8 +216,7 @@ const SEG = [0.26, 0.2, 0.16], BEND = [0.95, 1.1, 0.8];
 function Finger({ x, y, delay = 0, scale = 1, rotZ = 0, thumb = false }: { x: number; y: number; delay?: number; scale?: number; rotZ?: number; thumb?: boolean }) {
   const g = useRef<Group[]>([]);
   useFrame((s) => {
-    const k = ((((s.clock.elapsedTime + 1.6) / 5 - delay) % 1) + 1) % 1;
-    const c = k < 0.35 ? smoother(k / 0.35) : k < 0.6 ? 1 : k < 0.9 ? 1 - smoother((k - 0.6) / 0.3) : 0;
+    const c = grip(s.clock.elapsedTime, delay);
     g.current.forEach((n, i) => { if (n) n.rotation.x = c * BEND[i] * (thumb ? 0.8 : 1); });
   });
   const seg = (i: number): React.ReactNode => {
@@ -234,18 +233,38 @@ function Finger({ x, y, delay = 0, scale = 1, rotZ = 0, thumb = false }: { x: nu
   };
   return <group position={[x, y, 0]} rotation={[0, 0, rotZ]}>{seg(0)}</group>;
 }
+const grip = (t: number, delay = 0) => {
+  const k = ((((t + 1.6) / 5 - delay) % 1) + 1) % 1;
+  return k < 0.35 ? smoother(k / 0.35) : k < 0.6 ? 1 : k < 0.9 ? 1 - smoother((k - 0.6) / 0.3) : 0;
+};
 export function Hand() {
+  // forearm: a printed shell, oval in section and tapering to the wrist, with an open bay that shows the finger servos
+  const arm = useDisposable(() => new LatheGeometry([[0, -0.32], [0.1, -0.32], [0.125, -0.24], [0.14, -0.05], [0.13, 0.15], [0.11, 0.3], [0.1, 0.36], [0, 0.36]].map(([x, y]) => new Vector2(x, y)), 32), []);
+  const ball = useRef<Group>(null);
+  useFrame((s) => {
+    const c = grip(s.clock.elapsedTime, 0.012), b = ball.current; if (!b) return;
+    b.scale.set(1.3 * (1 + 0.03 * c), 1.3 * (1 - 0.05 * c), 1.3 * (1 + 0.03 * c)); b.rotation.y = s.clock.elapsedTime * 0.3; b.position.z = 0.29 - 0.02 * c;
+  });
   return (
     <group>
-      <Bx s={[0.22, 0.32, 0.16]} p={[0, 0.16, -0.02]} m={M.carbon} rad={0.03} />
-      <Servo p={[0, 0.24, -0.1]} k={1.0} r={[0, Math.PI, 0]} /><Servo p={[0, 0.08, -0.1]} k={1.0} r={[0, Math.PI, 0]} />
-      <Cable pts={[[0.08, -0.15, 0.04], [0.1, 0.1, 0.1], [0.06, 0.38, 0.08]]} r={0.012} />
-      <Bx s={[0.5, 0.52, 0.14]} p={[0, 0.65, 0]} m={M.plaIndigo} rad={0.05} />
-      <Bx s={[0.46, 0.4, 0.02]} p={[0, 0.65, 0.082]} m={M.plaWhite} rad={0.03} />
-      <Studs pts={[[-0.19, 0.84, 0.095], [0.19, 0.84, 0.095], [-0.19, 0.46, 0.095], [0.19, 0.46, 0.095]]} r={0.014} h={0.014} seg={6} rot={[Math.PI / 2, 0, 0]} />
+      <mesh geometry={arm} material={M.plaWhite} position={[0, 0.0, -0.02]} scale={[1, 1, 0.72]} />
+      <Bx s={[0.17, 0.36, 0.03]} p={[0, -0.02, 0.07]} m={M.carbon} rad={0.012} />
+      <Servo p={[0, 0.08, 0.1]} k={0.95} /><Servo p={[0, -0.12, 0.1]} k={0.95} />
+      {[-0.05, -0.017, 0.017, 0.05].map((x) => <Cy key={x} r={0.0035} h={0.3} p={[x, 0.27, 0.105]} m={M.strap} seg={5} />)}
+      <Cable pts={[[0.11, -0.32, 0.0], [0.13, -0.05, 0.04], [0.08, 0.3, 0.05]]} r={0.01} />
+      <Cy r={0.045} h={0.4} p={[0, 0.38, 0]} rot={[0, 0, Math.PI / 2]} m={M.steel} seg={20} />
+      <Bx s={[0.3, 0.08, 0.13]} p={[0, 0.4, 0]} m={M.plaIndigo} rad={0.035} />
+      <Bx s={[0.5, 0.52, 0.14]} p={[0, 0.65, 0]} m={M.plaIndigo} rad={0.06} />
+      <Bx s={[0.42, 0.36, 0.02]} p={[0, 0.66, 0.08]} m={M.rubber} rad={0.04} />
+      <Studs pts={[[-0.19, 0.86, 0.075], [0.19, 0.86, 0.075], [-0.19, 0.44, 0.075], [0.19, 0.44, 0.075]]} r={0.014} h={0.014} seg={8} rot={[Math.PI / 2, 0, 0]} m={M.steel} />
       {[-0.18, -0.06, 0.06, 0.18].map((x, i) => <Finger key={x} x={x} y={0.9} delay={i * 0.012} scale={i === 0 || i === 3 ? 0.88 : 1} />)}
       <Finger x={-0.28} y={0.55} delay={0.03} scale={0.8} rotZ={0.8} thumb />
-      <Ball r={0.1} p={[0, 0.98, 0.25]} m={M.red} />
+      {/* a cricket ball: leather with a raised stitched seam */}
+      <group ref={ball} position={[0, 0.97, 0.29]} scale={1.3}>
+        <mesh material={M.leather}><sphereGeometry args={[0.1, 40, 28]} /></mesh>
+        <mesh material={M.seam} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.1, 0.007, 8, 64]} /></mesh>
+        {[-1, 1].map((k) => <mesh key={k} material={M.strap} rotation={[0, Math.PI / 2, 0]} position={[k * 0.012, 0, 0]}><torusGeometry args={[0.0995, 0.0018, 4, 64]} /></mesh>)}
+      </group>
     </group>
   );
 }
@@ -255,12 +274,12 @@ export function Rover() {
   const root = useRef<Group>(null), wheels = useRef<(Group | null)[]>([]);
   useFrame((s) => {
     const a = s.clock.elapsedTime * 0.6 + 1;
-    if (root.current) { root.current.position.set(Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9); root.current.rotation.set(0.0, -a - Math.PI / 2 + Math.PI, 0); root.current.rotation.x = 0.02; }
-    wheels.current.forEach((w) => { if (w) w.rotation.z = -s.clock.elapsedTime * 3.6; });
+    if (root.current) { root.current.position.set(Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3); root.current.rotation.set(0.0, -a - Math.PI / 2 + Math.PI, 0); root.current.rotation.x = 0.02; }
+    wheels.current.forEach((w) => { if (w) w.rotation.z = -s.clock.elapsedTime * 1.2; /* rolls without skidding: 0.6 rad/s on a 0.3 circle, wheel radius 0.155 */ });
   });
   const ws: V3[] = [[-0.3, 0.15, -0.3], [-0.3, 0.15, 0.3], [0.3, 0.15, -0.3], [0.3, 0.15, 0.3]];
   return (
-    <group ref={root}>
+    <group ref={root} name={FOLLOW}>
       <Bx s={[0.84, 0.025, 0.4]} p={[0, 0.17, 0]} m={M.plaWhite} rad={0.03} />
       <Bx s={[0.5, 0.02, 0.34]} p={[-0.06, 0.3, 0]} m={M.plaIndigo} rad={0.03} />
       <Studs pts={[[0.15, 0.235, 0.14], [0.15, 0.235, -0.14], [-0.27, 0.235, 0.14], [-0.27, 0.235, -0.14]]} r={0.012} h={0.13} seg={10} m={M.petgOrange} />

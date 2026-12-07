@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { DoubleSide, ExtrudeGeometry, Group, LatheGeometry, MeshStandardMaterial, Shape, Vector2, BufferGeometry, Float32BufferAttribute, type Mesh } from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Ball, Bx, Cable, Cy, Flyer, M, MotorRotor, Studs, blurRotor, clamp, easeOut, lerp, smooth, useDisposable, useRotorKit, type RotorKit } from './HobbyKit';
+import { Ball, Bx, Cable, Cy, Flyer, M, MotorRotor, Studs, blurRotor, FOLLOW, clamp, easeOut, lerp, smooth, useDisposable, useRotorKit, type RotorKit } from './HobbyKit';
 
 type V3 = [number, number, number];
 type Reg = (i: number) => (g: Group | null) => void;
@@ -61,7 +61,7 @@ const colors = ['#e8561e', '#1e8fe8', '#e8561e', '#1e8fe8'];
 function Quad() {
   const R = 0.55, ang = [45, 135, 225, 315].map((d) => d * DEG);
   return (
-    <Flyer R={0.32} blades={3} rest={0} h={0.8} span={0.62} dirs={[1, -1, 1, -1]}>
+    <Flyer R={0.32} blades={3} rest={0} h={0.55} span={0.38} dirs={[1, -1, 1, -1]}>
       {(reg: Reg, kit: RotorKit) => (
         <>
           <Core />
@@ -82,7 +82,7 @@ function Whoop() {
   const ductIn = useDisposable(() => new LatheGeometry([new Vector2(0.188, 0), new Vector2(0.19, 0.17)], 36), []);
   const wall = useDisposable(() => new MeshStandardMaterial({ color: '#d9d7d0', roughness: 0.6, side: DoubleSide }), []);
   return (
-    <Flyer R={0.155} blades={3} rest={0} h={0.7} span={0.8} dirs={[1, -1, 1, -1]} tint="#8aa0c8">
+    <Flyer R={0.155} blades={3} rest={0} h={0.5} span={0.45} dirs={[1, -1, 1, -1]} tint="#8aa0c8">
       {(reg: Reg, kit: RotorKit) => (
         <>
           <Bx s={[0.4, 0.03, 0.22]} p={[0, 0.07, 0]} m={M.carbon} rad={0.03} />
@@ -115,7 +115,7 @@ function Whoop() {
 function Tri() {
   const R = 0.5, tail = useRef<Group>(null);
   return (
-    <Flyer R={0.27} blades={2} rest={0} h={0.8} span={0.62} dirs={[1, -1, 1]} onFrame={(f) => { if (tail.current) tail.current.rotation.x = clamp(f.lat * 0.12, -0.45, 0.45); }}>
+    <Flyer R={0.27} blades={2} rest={0} h={0.55} span={0.38} dirs={[1, -1, 1]} onFrame={(f) => { if (tail.current) tail.current.rotation.x = clamp(f.lat * 0.12, -0.45, 0.45); }}>
       {(reg: Reg, kit: RotorKit) => (
         <>
           <Core bat={[0.34, 0.13, 0.17]} />
@@ -147,7 +147,7 @@ function Tri() {
 function Hex() {
   const R = 0.62, ang = [0, 60, 120, 180, 240, 300].map((d) => d * DEG);
   return (
-    <Flyer R={0.27} blades={2} rest={0.14} h={0.75} span={0.7} dirs={[1, -1, 1, -1, 1, -1]}>
+    <Flyer R={0.27} blades={2} rest={0.14} h={0.5} span={0.42} dirs={[1, -1, 1, -1, 1, -1]}>
       {(reg: Reg, kit: RotorKit) => (
         <>
           <Core round={0.21} bat={[0.4, 0.15, 0.18]} gps />
@@ -204,12 +204,12 @@ function Plane() {
   }, []);
   useFrame((s, dt) => {
     const a = s.clock.elapsedTime * 0.55 + 1.3, g = root.current;
-    if (g) { g.rotation.order = 'YZX'; g.position.set(Math.cos(a) * 0.95, 1.05 + Math.sin(a * 2) * 0.08, Math.sin(a) * 0.95); g.rotation.set(0.38 + Math.sin(a * 3) * 0.03, Math.atan2(-Math.cos(a), -Math.sin(a)), Math.cos(a * 2) * 0.04); }
+    if (g) { g.rotation.order = 'YZX'; g.position.set(Math.cos(a) * 0.62, 1.05 + Math.sin(a * 2) * 0.08, Math.sin(a) * 0.62); g.rotation.set(0.38 + Math.sin(a * 3) * 0.03, Math.atan2(-Math.cos(a), -Math.sin(a)), Math.cos(a * 2) * 0.04); }
     if (prop.current) prop.current.rotation.y += dt * 150;
-    blurRotor(kit, 0.9);
+    blurRotor(kit, 0.9, dt);
   });
   return (
-    <group ref={root} scale={1.25}>
+    <group ref={root} scale={1.25} name={FOLLOW}>
       <mesh geometry={body} material={M.plaIndigo} rotation={[0, 0, -Math.PI / 2]} />
       <mesh geometry={wing} material={M.plaWhite} position={[0.08, 0.02, 0]} />
       <mesh geometry={tailP} material={M.plaWhite} position={[-0.56, 0.02, 0]} />
@@ -223,8 +223,8 @@ function Plane() {
         <Cy r={0.04} h={0.1} p={[0, 0.06, 0]} top={0.0} m={M.petgOrange} seg={24} />
         <group ref={prop} position={[0, 0.01, 0]}>
           <mesh geometry={kit.geo} material={kit.blade} position={[0, 0.02, 0]} scale={1} />
-          <mesh geometry={kit.disc} material={kit.discMat} position={[0, 0.02, 0]} />
         </group>
+        <mesh geometry={kit.disc} material={kit.discMat} position={[0, 0.03, 0]} renderOrder={1} />
       </group>
     </group>
   );
@@ -301,11 +301,11 @@ function Jumper() {
       const w = wings.current[i]; if (w) w.rotation.x = -side * h.dih + h.osc; // dihedral lifts the tip (rotation about X lowers the +z tip); osc rolls the pair differentially
       const sp = spin.current[i]; if (sp) sp.rotation.y += dt * h.rate * 170 * (i ? 1 : -1);
     });
-    blurRotor(kit, h.rate);
+    blurRotor(kit, h.rate, dt);
   });
   return (
     <group>
-      <group ref={foot}>
+      <group ref={foot} name={FOLLOW}>
         <Cy r={0.05} h={0.03} p={[0, 0.015, 0]} m={M.rubber} seg={24} />
         <Cy r={0.012} h={0.02} p={[0, 0.04, 0]} m={M.steel} seg={10} />
         <mesh ref={springMesh} geometry={coil} material={M.steel} position={[0, 0.045, 0]} />
