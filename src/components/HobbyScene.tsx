@@ -40,7 +40,7 @@ function Scene({ id }: { id: DemoId }) {
 
 // camera per demo (with follow, `at` is the aim when the model is at the origin): view direction, centre and half-size of the box the model sweeps through its motion (CameraRig fits it to the
 // tile); ground = radius of the soft floor disc (0: none)
-const VIEW: Record<DemoId, View> = {
+const VIEW: Record<string, View> = {
   ...WRITER_VIEWS, ...PET_VIEWS, ...WATER_VIEWS, ...TOY_VIEWS,
   quad: { follow: 0.85, dir: [1.75, 1.2, 2.1], at: [0, 0.4, 0], half: [0.68, 0.25, 0.68], ground: 1.0, shadow: 1.6 },
   cinewhoop: { follow: 0.85, dir: [1.7, 1.2, 2.0], at: [0, 0.35, 0], half: [0.5, 0.25, 0.5], ground: 0.9, shadow: 1.6 },

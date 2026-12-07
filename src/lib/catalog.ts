@@ -42,6 +42,8 @@ export const SHOP_CATEGORIES = [
   { id: 'drone-rc', label: 'Drone & RC' },
   { id: 'robotics', label: 'Robotics' },
   { id: 'toys-hobby', label: 'Toys & Hobby' },
+  { id: 'pets', label: 'Pets' },
+  { id: 'boats', label: 'Boats' },
   { id: 'smart-home', label: 'Smart Home & Decor' },
   { id: 'accessories', label: 'Accessories' },
 ] as const;
@@ -55,6 +57,10 @@ const SHOP_CAT: Record<string, ShopCategory> = {
   'spinner-toy': 'toys-hobby', pawn: 'toys-hobby',
   'grid-bin': 'accessories',
   'multirotor-frame': 'drone-rc', 'sensor-mount': 'robotics', 'robot-finger': 'robotics',
+  'robot-hand': 'robotics', 'writing-arm': 'robotics',
+  'hamster-house': 'pets', 'treat-ball': 'pets', 'hamster-wheel': 'pets',
+  'rc-boat-hull': 'boats', 'paddle-boat': 'boats',
+  'desk-catapult': 'toys-hobby', 'gear-spinner': 'toys-hobby', 'marble-run': 'toys-hobby',
 };
 export const shopCat = (id: string): ShopCategory | null => SHOP_CAT[id] ?? null;
 export const shopCatLabel = (id: string) => SHOP_CATEGORIES.find((c) => c.id === id)?.label ?? id;
