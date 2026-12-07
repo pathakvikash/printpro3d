@@ -5,6 +5,7 @@ import UploadForm from '@/components/UploadForm';
 import Capabilities from '@/components/Capabilities';
 import MaterialCards from '@/components/MaterialCards';
 import { sessionEmail } from '@/lib/adminAuth';
+import { Eyebrow } from '@/components/ui/kit';
 import { preselectFile } from '@/lib/orreryServer';
 
 export const metadata: Metadata = { title: 'Get a quote - PrintPro3D', description: 'Upload an STL or OBJ file and get an instant price for your 3D print.' };
@@ -20,6 +21,7 @@ const NO_FILE = [
   { href: '/request', label: 'Describe an idea or a part to replace' },
   { href: '/playground', label: 'Build a part yourself' },
 ];
+const BAR = ['Upload your file', 'Material and quantity', 'We review the order', 'Pay after we confirm'];
 const link = 'font-medium text-indigo-600 underline hover:no-underline dark:text-indigo-400';
 
 const side = (
@@ -60,6 +62,19 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
   const preselect = q.file || q.job ? await preselectFile(q, await sessionEmail(true)) : null;
   return (
     <PageShell wide title="Get a quote" lead="Upload your 3D file, pick a material and quantity, and see the price.">
+      <ol aria-label="Quote steps" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {BAR.map((b, i) => (
+          <li key={b} className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-800 dark:bg-gray-950">
+            <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">{i + 1}</span>
+            <span className="font-medium text-gray-900 dark:text-white">{b}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-gray-400">
+        <Eyebrow>Secure, private upload</Eyebrow>
+        <span>Your file is used only to quote and print your order.</span>
+      </div>
+      <p className="text-sm text-gray-600 dark:text-gray-400">Quoted by hand: files we cannot measure, parts larger than the print area, and quantities we confirm after review. Laser cutting is by request.</p>
       <UploadForm idle={{ side, below }} preselect={preselect ?? undefined} />
     </PageShell>
   );
