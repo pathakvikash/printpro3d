@@ -45,13 +45,19 @@ export function hit(bucket: string, ip: string, max: number, now = new Date()): 
 // so editing a design never uses up the order limit and the debounced bar never uses up the AI design limit.
 export const LIMITS = { submit: 10, upload: 30, ai: 20, design: 60, suggest: 60 } as const;
 
-/** Counts the request against its bucket; a 429 Response when over the limit, otherwise null. A store failure lets the request through. */
-export async function limited(request: Request, bucket: keyof typeof LIMITS): Promise<Response | null> {
+/** Buckets that cost nothing but a form row: a broken store lets these through. Everything else (AI, uploads) fails closed. */
+const LOW_RISK: ReadonlySet<keyof typeof LIMITS> = new Set(['submit', 'design']);
+
+/**
+ * Counts the request against its bucket; a 429 Response when over the limit, otherwise null.
+ * On a store failure: `failOpen` true lets the request through, false refuses it with a 503 (default: open only for low-risk buckets).
+ */
+export async function limited(request: Request, bucket: keyof typeof LIMITS, failOpen = LOW_RISK.has(bucket)): Promise<Response | null> {
   try {
     if (await hit(bucket, clientIp(request), LIMITS[bucket])) return null;
   } catch (e) {
     console.error('Rate limit check failed', e);
-    return null;
+    return failOpen ? null : Response.json({ error: 'Service busy. Please try again later.' }, { status: 503 });
   }
   return Response.json({ error: 'Too many requests. Please try again in an hour.' }, { status: 429 });
 }
