@@ -8,6 +8,7 @@ import { MOTORS } from '@/lib/motors';
 import { MASS_PARTS } from '@/lib/flight/layout';
 import { KINDS, LABEL, type Kind } from '@/lib/playground';
 import type { Placing } from './PlaygroundScene';
+import PartThumb, { type Thumb } from './PartThumb';
 
 export type DragItem = { t: 'tpl'; id: string } | { t: 'shape'; id: Kind } | { t: 'part'; placing: Placing };
 export const DRAG_TYPE = 'application/x-printpro3d-part';
@@ -15,7 +16,8 @@ export const DRAG_TYPE = 'application/x-printpro3d-part';
 const RANK: Record<string, number> = { drone: 0, robotics: 1 }; // drone and robotics templates first
 const TPLS = [...TEMPLATES].sort((a, b) => (RANK[a.category] ?? 2) - (RANK[b.category] ?? 2));
 
-const item = 'flex min-h-10 w-full cursor-grab items-center gap-2 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-left text-sm text-gray-800 transition-colors hover:bg-gray-100 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800';
+const item = 'flex h-full w-full cursor-grab flex-col gap-1 rounded-lg border border-gray-200 bg-white p-1.5 text-left text-gray-800 transition-colors hover:bg-gray-100 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800';
+const grid = 'grid grid-cols-3 gap-1.5 lg:grid-cols-2';
 
 export default function Palette({ disabled, armed, spin, onShape, onTemplate, onPart, onDragStart, onDragEnd }: {
   disabled: boolean; armed: Placing | null; spin: 'cw' | 'ccw';
@@ -33,7 +35,10 @@ export default function Palette({ disabled, armed, spin, onShape, onTemplate, on
   const tapped = (name: string) => { if (open) { setOpen(false); setAdded(name); } };
   const drag = (d: DragItem) => ({
     draggable: !disabled,
-    onDragStart: (e: React.DragEvent) => { e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(d)); e.dataTransfer.effectAllowed = 'copy'; onDragStart(d); },
+    onDragStart: (e: React.DragEvent) => { e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(d)); e.dataTransfer.effectAllowed = 'copy';
+      const th = e.currentTarget.querySelector('[data-thumb]'); // the drag ghost is the item's thumbnail, not its text
+      if (th) e.dataTransfer.setDragImage(th, 24, 18);
+      onDragStart(d); },
     onDragEnd,
   });
   const isArmed = (p: Placing) => !!armed && armed.kind === p.kind && (p.kind === 'motor' ? (armed as typeof p).motorId === p.motorId : (armed as typeof p).name === p.name);
@@ -43,37 +48,43 @@ export default function Palette({ disabled, armed, spin, onShape, onTemplate, on
       {note && <p className="text-xs text-gray-500 dark:text-gray-400">{note}</p>}
     </div>
   );
+  const card = (thumb: Thumb, name: string, label: string, extra?: string) => (
+    <>
+      <PartThumb thumb={thumb} />
+      <span className="line-clamp-2 min-h-[2.1em] text-[11px] leading-tight" title={name}>{label}</span>
+      {extra && <span className="w-fit rounded bg-amber-100 px-1 py-0.5 text-[10px] font-medium leading-none text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">{extra}</span>}
+    </>
+  );
   const body = (
     <div className="space-y-1.5">
       {group('Printable parts', 'Drag onto the bed, or tap to add.')}
-      <ul className="space-y-1.5">
+      <ul className={grid}>
         {TPLS.map((t) => (
           <li key={t.id}>
-            <button type="button" disabled={disabled} onClick={() => { onTemplate(t.id); tapped(t.name); }} aria-label={`Add ${t.name}`} title={`Add ${t.name}`} className={item} {...drag({ t: 'tpl', id: t.id })}>
-              <Icon name="cube" className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="line-clamp-2 min-w-0 text-left leading-snug" title={t.name}>{t.name}</span>
+            <button type="button" disabled={disabled} onClick={() => { onTemplate(t.id); tapped(t.name); }} aria-label={`Add ${t.name}`} title={t.name} className={item} {...drag({ t: 'tpl', id: t.id })}>
+              {card({ poster: t.id, glyph: 'cube' }, t.name, t.name)}
             </button>
           </li>
         ))}
       </ul>
       {group('Bought parts', 'Enquiry only. Drag onto the model, or tap then tap the bed.')}
-      <ul className="space-y-1.5">
-        {[...MOTORS.map((m): [string, string, Placing] => [m.id, m.name, { kind: 'motor', spin, motorId: m.id }]),
-          ...MASS_PARTS.map((n): [string, string, Placing] => [n, n, { kind: 'mass', name: n }])].map(([key, name, p]) => (
+      <ul className={grid}>
+        {[...MOTORS.map((m): [string, string, string, Placing] => [m.id, m.name, m.kind === 'prop' ? 'prop' : 'gear', { kind: 'motor', spin, motorId: m.id }]),
+          ...MASS_PARTS.map((n): [string, string, string, Placing] => [n, n, n, { kind: 'mass', name: n }])].map(([key, name, glyph, p]) => (
           <li key={key}>
-            <button type="button" disabled={disabled} aria-pressed={isArmed(p)} onClick={() => { setOpen(false); onPart(p); }} aria-label={`Add ${name}`} title={`Add ${name}`}
+            <button type="button" disabled={disabled} aria-pressed={isArmed(p)} onClick={() => { setOpen(false); onPart(p); }} aria-label={`Add ${name} (enquiry only)`} title={name}
               className={`${item} ${isArmed(p) ? 'border-indigo-600 ring-2 ring-indigo-500' : ''}`} {...drag({ t: 'part', placing: p })}>
-              <Icon name="bolt" className="h-4 w-4 shrink-0 text-amber-600" /><span className="line-clamp-2 min-w-0 flex-1 text-left leading-snug" title={name}>{name}</span>
-              <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">enquiry only</span>
+              {card({ glyph }, name, name, 'enquiry only')}
             </button>
           </li>
         ))}
       </ul>
       {group('Shapes')}
-      <ul className="grid grid-cols-2 gap-1.5">
+      <ul className={grid}>
         {KINDS.map((k) => (
           <li key={k}>
-            <button type="button" disabled={disabled} onClick={() => { onShape(k); tapped(LABEL[k]); }} aria-label={`Add ${LABEL[k]}`} title={`Add ${LABEL[k]}`} className={item} {...drag({ t: 'shape', id: k })}>
-              <Icon name="plus" className="h-4 w-4 shrink-0" />{LABEL[k]}
+            <button type="button" disabled={disabled} onClick={() => { onShape(k); tapped(LABEL[k]); }} aria-label={`Add ${LABEL[k]}`} title={LABEL[k]} className={item} {...drag({ t: 'shape', id: k })}>
+              {card({ glyph: k }, LABEL[k], LABEL[k])}
             </button>
           </li>
         ))}
@@ -93,7 +104,7 @@ export default function Palette({ disabled, armed, spin, onShape, onTemplate, on
           <Icon name={open ? 'x' : 'plus'} className="h-4 w-4" />Parts
         </button>
         {open && (
-          <section aria-label="Parts palette" className="fixed inset-x-0 bottom-14 z-40 max-h-[55vh] overflow-y-auto rounded-t-2xl border border-gray-200 bg-white p-3 shadow-2xl dark:border-gray-700 dark:bg-gray-900">
+          <section aria-label="Parts palette" className="fixed inset-x-0 bottom-14 z-40 max-h-[55vh] overflow-y-auto overscroll-contain rounded-t-2xl border border-gray-200 bg-white p-3 shadow-2xl dark:border-gray-700 dark:bg-gray-900">
             <div className="mb-2 flex items-center">
               <h3 className="mr-auto text-sm font-semibold text-gray-900 dark:text-gray-100">Parts</h3>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close parts" title="Close parts" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"><Icon name="x" className="h-4 w-4" /></button>
