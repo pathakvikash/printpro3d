@@ -257,6 +257,98 @@ export const TEMPLATES: TemplateDef[] = [
     ],
     marketLinks: [],
   },
+  {
+    id: 'robot-hand', name: 'Robot hand set (palm, 4 fingers, thumb)', category: 'robotics', material: 'PETG', colour: 'any',
+    blurb: 'Printed parts only, laid flat as separate pieces: a palm with a servo window (SG90 class, typical: measure yours), 4 fingers and a thumb made of link bars with 3.2 mm pin holes and a top channel for fishing-line tendons. Pins, tendon line, servos and controller are not included. Test one finger first. For a single finger see the robot finger link set.',
+    fields: [
+      rng('size', 'Hand length', 120, 190, 5, 150, 'mm', 'Wrist to fingertip, roughly; scales the palm and the links'),
+      sel('seg', 'Segments per finger', [['2', '2 segments'], ['3', '3 segments']], '3'),
+      sel('thumb', 'Thumb side', [['left', 'Left'], ['right', 'Right']], 'right', 'Which edge of the palm gets the thumb pin hole'),
+    ],
+    marketLinks: [],
+  },
+  {
+    id: 'writing-arm', name: 'Desktop pen-writing arm (2 links)', category: 'robotics', material: 'PETG', colour: 'any',
+    blurb: 'Printed links, base and pen clamp only, laid flat: a base with a servo window, two link bars (about 55 / 45 split) with pivot holes and a second servo window, and a clamp ring for a 10, 11 or 12 mm pen. Optional pen-lift servo plate. Servos, pen, screws and controller are yours; reach and servo sizes are typical (SG90 class), check yours.',
+    fields: [
+      rng('reach', 'Reach (total link length)', 120, 200, 10, 160, 'mm', 'Pivot to pivot of the two links added together'),
+      sel('pen', 'Pen diameter', [['10', '10 mm'], ['11', '11 mm'], ['12', '12 mm']], '11', 'The clamp bore is the pen diameter plus 0.4 mm'),
+      bool('lift', 'Pen-lift servo plate', true),
+    ],
+    marketLinks: [],
+  },
+  {
+    id: 'hamster-house', name: 'Hamster house with removable roof', category: 'toy', material: 'PETG', colour: 'any',
+    blurb: 'A capsule-shaped hideout with an arched door, vent slots and a separate roof that plugs into the opening. PETG suggested. Check for gnawing and replace the house if it is chewed. No small detachable parts. This is not a food-safe or pet-safe product and has no safety rating: you choose it for your pet at your own judgement.',
+    fields: [
+      rng('l', 'Length', 110, 170, 5, 130), rng('w', 'Width', 80, 100, 5, 90), rng('h', 'Height', 70, 110, 5, 85),
+      rng('door', 'Door width', 40, 55, 5, 45),
+      bool('vents', 'Vent slots in the walls and holes in the roof', true),
+    ],
+    marketLinks: [],
+  },
+  {
+    id: 'treat-ball', name: 'Hamster treat ball (two press-fit halves)', category: 'toy', material: 'PETG', colour: 'any',
+    blurb: 'A hollow ball in two halves that press together, with vent slots and a treat hole the treats drop through as it rolls. PETG suggested. Check for gnawing and replace it if chewed. No small detachable parts. This is not a food-safe or pet-safe product and has no safety rating: you choose it for your pet at your own judgement.',
+    fields: [
+      rng('d', 'Ball diameter', 70, 105, 5, 90), rng('hole', 'Treat hole diameter', 8, 16, 1, 12),
+      sel('vents', 'Vent slots per half', [['4', '4'], ['6', '6'], ['8', '8']], '6'),
+    ],
+    marketLinks: [],
+  },
+  {
+    id: 'hamster-wheel', name: 'Hamster running wheel with stand', category: 'toy', material: 'PETG', colour: 'any',
+    blurb: 'A solid-track drum (continuous wall, no rungs and no gaps for feet) with a back disc, plus a stand with a hole for an 8 mm axle and a seat for a 608 bearing (22 mm outside, 7 mm wide). Bearing and axle are bought separately. Syrian hamsters need a large wheel (commonly advised about 28 cm or more) and dwarfs a smaller one; the biggest wheel we can print here is 14 cm, so this suits dwarfs only and a larger wheel needs a manual quote. Measure your pet. PETG suggested; check for gnawing. No safety rating or certification of any kind.',
+    fields: [
+      rng('d', 'Wheel diameter', 100, 140, 10, 120), rng('width', 'Running track width', 30, 45, 5, 40),
+      sel('base', 'Stand base', [['holes', 'Two M4 mounting holes'], ['plain', 'Plain base']], 'holes'),
+    ],
+    marketLinks: [],
+  },
+  {
+    id: 'rc-boat-hull', name: 'RC boat hull (deep-V or catamaran)', category: 'drone', material: 'PETG', colour: 'any',
+    blurb: 'An open-top RC boat hull, deep-V or catamaran, with a motor cradle near the stern (N20 / 370 class, typical), a rudder bracket with a pin hole at the stern and a battery bay sized by the battery you pick. One piece up to about 195 mm, or two bolt-together halves for a longer boat. Seal the print (resin or epoxy coat) and check buoyancy with the electronics and battery before use; no watertightness is claimed. Motor, prop, ESC, servo and battery not included; hole patterns are typical, check yours.',
+    fields: [
+      sel('style', 'Hull', [['deepv', 'Deep-V'], ['cat', 'Catamaran']], 'deepv'),
+      rng('len', 'Length', 150, 340, 5, 190, 'mm', 'Longer than about 195 mm needs two halves'),
+      rng('beam', 'Beam (width)', 70, 95, 5, 80),
+      sel('battery', 'Battery bay', [['s', 'Small, about 50 x 25 x 12 mm'], ['m', 'Medium, about 60 x 30 x 15 mm'], ['l', 'Large, about 75 x 35 x 20 mm']], 'm', 'Typical pack sizes: measure yours'),
+      sel('split', 'Pieces', [['one', 'One piece'], ['two', 'Two bolt-together halves']], 'one'),
+    ],
+    marketLinks: [],
+  },
+  {
+    id: 'paddle-boat', name: 'Paddle wheel pool boat', category: 'toy', material: 'PETG', colour: 'any bright colour',
+    blurb: 'A simple pool or bath toy boat with a paddle wheel at the stern for rubber band drive: stern arms with an axle bore, hook posts, and a separate 4, 6 or 8 paddle wheel. Seal the print and check that it floats before use; no watertightness is claimed. Rubber band and axle (3 mm rod or wooden skewer) not included. Small parts: not a toy for under 3s.',
+    fields: [rng('len', 'Hull length', 90, 160, 5, 120), sel('paddles', 'Paddles', [['4', '4 paddles'], ['6', '6 paddles'], ['8', '8 paddles']], '6')],
+    marketLinks: [],
+  },
+  {
+    id: 'desk-catapult', name: 'Mini desk catapult', category: 'toy', material: 'PLA', colour: 'any',
+    blurb: 'A mini desk catapult: base with two uprights, pivot holes, a stop bar and rubber band hook posts, plus a separate throwing arm with a cup. Soft foam or paper balls only, aim away from faces. Rubber band and a 3 mm pin or bolt are not included; no safety certification is claimed.',
+    fields: [rng('arm', 'Arm length', 80, 150, 5, 110), rng('w', 'Base width', 50, 90, 5, 64)],
+    marketLinks: [],
+  },
+  {
+    id: 'gear-spinner', name: 'Gear fidget spinner', category: 'toy', material: 'PLA', colour: 'any',
+    blurb: 'A fidget spinner with a 608 bearing seat at the centre, optional bearing pockets in three lobes for weights, spur teeth around the edge and an optional matching second gear. 608 bearings are bought parts and are not included. Check meshing and fit with a test print; no balance claim.',
+    fields: [
+      rng('d', 'Diameter', 92, 106, 2, 96), sel('teeth', 'Teeth', [['12', '12'], ['16', '16'], ['20', '20']], '16'),
+      rng('thick', 'Thickness', 9, 12, 1, 10), bool('weights', 'Bearing pockets in the lobes', true),
+      sel('second', 'Second gear', [['yes', 'Yes'], ['no', 'No']], 'yes'),
+    ],
+    marketLinks: [],
+  },
+  {
+    id: 'marble-run', name: 'Marble run piece', category: 'toy', material: 'PLA', colour: 'any',
+    blurb: 'A marble run piece: a straight or zigzag sloped ramp with side rails and a connector peg and socket so pieces chain. Marbles are not included and are a choking hazard for small children. Connector clearance is typical: test-print first. No certification is claimed.',
+    fields: [
+      sel('style', 'Ramp', [['straight', 'Straight'], ['zigzag', 'Zigzag']], 'straight'),
+      rng('len', 'Ramp length', 80, 200, 5, 140), rng('slope', 'Slope', 5, 20, 1, 10, 'deg'),
+      sel('marble', 'Marble', [['12', '12 mm glass marble'], ['16', '16 mm glass marble']], '12'),
+    ],
+    marketLinks: [],
+  },
 ];
 
 /** Motor centre of the 3 inch FPV frame (the same on both axes, mm from the middle) for a motor to motor diagonal. Here, not in templates.ts, so kits stay free of the CSG. */
