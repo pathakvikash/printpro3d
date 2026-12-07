@@ -34,11 +34,11 @@ const VIEW: Record<DemoId, View> = {
   plane: { follow: 0.75, dir: [0.4, 1.0, 4.2], at: [0, 0.58, 0], half: [1.0, 0.3, 0.9], ground: 1.3, shadow: 2.6 },
   jumper: { follow: 1, dir: [2.2, 0.9, 3.4], at: [0, 0.6, 0], half: [0.3, 0.74, 0.6], ground: 0.8, shadow: 2 },
   biped: { dir: [1.5, 1.0, 2.7], at: [0, 0.72, 0], half: [0.4, 0.72, 0.32], ground: 1.0 },
-  quadruped: { dir: [1.8, 1.0, 2.8], at: [0, 0.43, 0], half: [0.66, 0.46, 0.38], ground: 1.1 },
-  arm: { dir: [1.4, 1.5, 3.2], at: [0.3, 0.66, 0.1], half: [0.62, 0.66, 0.7], ground: 1.3 },
+  quadruped: { dir: [1.8, 1.0, 2.8], at: [0, 0.43, 0], half: [0.68, 0.5, 0.4], ground: 1.1 },
+  arm: { dir: [1.4, 1.5, 3.2], at: [0.3, 0.72, 0.1], half: [0.64, 0.76, 0.7], ground: 1.3 },
   hand: { dir: [1.1, 0.5, 2.4], at: [-0.04, 0.62, 0.1], half: [0.36, 0.92, 0.3], ground: 0 },
   rover: { follow: 0.6, dir: [0.6, 1.5, 2.7], at: [0, 0.18, 0], half: [0.66, 0.2, 0.66], ground: 0.95 },
-  pet: { dir: [1.5, 0.8, 2.2], at: [0.02, 0.47, 0], half: [0.72, 0.52, 0.32], ground: 0.8 },
+  pet: { dir: [1.5, 0.8, 2.2], at: [0.06, 0.47, 0], half: [0.82, 0.56, 0.36], ground: 0.8 },
 };
 
 // run=false: demand loop, so the scene draws once (the still pose) and the GPU idles. Transparent: the tile behind sets light/dark.
