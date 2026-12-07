@@ -10,6 +10,7 @@ import { MATERIAL_INFO } from '@/lib/materialInfo';
 import { card, input, label, money, secondaryBtn, submitBtn } from './ContactFields';
 import { useCart } from './CartProvider';
 import Term from './Term';
+import QuoteBreakdown from './product/QuoteBreakdown';
 import { loadItems, storeItems } from './myItemsStore';
 import { saveItem, type MyItem } from '@/lib/myItems';
 
@@ -158,6 +159,7 @@ export default function QuoteOrder({
         </p>
       )}
 
+      {price !== null && stats && <QuoteBreakdown stats={stats} material={material} qty={qty} />}
       <div className="flex flex-col gap-3 sm:flex-row">
         <button type="button" onClick={() => addToCart(false)} disabled={!validQty} aria-label={project ? 'Place order' : 'Add to cart'} title={project ? 'Place order' : 'Add to cart'} className={submitBtn}>
           <Icon name="cart" />{project ? 'Order' : 'Add'}

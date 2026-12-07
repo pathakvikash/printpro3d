@@ -108,7 +108,7 @@ export function TemplateCard({ t, live, reduceMotion, setVisible }: {
 }
 
 // the product page body: live configurator, 3D view and drawing always side by side / stacked, price from the same mesh
-export function TemplateDetail({ t }: { t: TemplateDef }) {
+export function TemplateDetail({ t, embedded }: { t: TemplateDef; embedded?: boolean /* inside the product page layout: it supplies the title and back link */ }) {
   const { add, toast } = useCart();
   const reduceMotion = useReduceMotion();
   const titleId = useId();
@@ -171,12 +171,11 @@ export function TemplateDetail({ t }: { t: TemplateDef }) {
 
   return (
     <div className="space-y-6">
-      <BackToShop />
-      <FlowStrip current="adjust" />
-      <div>
+      {!embedded && <><BackToShop /><FlowStrip current="adjust" /></>}
+      {!embedded && <div>
         <span className="text-xs font-medium uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{catLabel(t.id)} · Configurable</span>
         <h1 className="mt-1 text-3xl font-bold text-gray-900 dark:text-white">{t.name}</h1>
-      </div>
+      </div>}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="space-y-3 md:sticky md:top-20 md:self-start">
           <div className={`relative ${previewBox}`}>

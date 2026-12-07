@@ -5,6 +5,7 @@ import UploadForm from '@/components/UploadForm';
 import Capabilities from '@/components/Capabilities';
 import MaterialCards from '@/components/MaterialCards';
 import { sessionEmail } from '@/lib/adminAuth';
+import { Eyebrow } from '@/components/ui/kit';
 import { preselectFile } from '@/lib/orreryServer';
 
 export const metadata: Metadata = { title: 'Get a quote - PrintPro3D', description: 'Upload an STL or OBJ file and get an instant price for your 3D print.' };
@@ -60,6 +61,11 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
   const preselect = q.file || q.job ? await preselectFile(q, await sessionEmail(true)) : null;
   return (
     <PageShell wide title="Get a quote" lead="Upload your 3D file, pick a material and quantity, and see the price.">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-gray-400">
+        <Eyebrow>Secure, private upload</Eyebrow>
+        <span>Your file is used only to quote and print your order.</span>
+      </div>
+      <p className="text-sm text-gray-600 dark:text-gray-400">Quoted by hand: files we cannot measure, parts larger than the print area, and quantities we confirm after review. Laser cutting is by request.</p>
       <UploadForm idle={{ side, below }} preselect={preselect ?? undefined} />
     </PageShell>
   );

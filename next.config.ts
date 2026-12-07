@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/build", destination: "/playground?mode=build", permanent: false },
       { source: "/draw", destination: "/playground?mode=build", permanent: false },
+      // old landing links /?start=<step>: the home page is static now, so these are redirects (the query string is carried over)
+      ...Object.entries({ file: "/quote", idea: "/request", ai: "/ai", design: "/playground?mode=build", shop: "/shop", build: "/playground?mode=build", track: "/track" }).map(([step, destination]) => (
+        { source: "/", has: [{ type: "query" as const, key: "start", value: step }], destination, permanent: false }
+      )),
       // /ai is the "Build with AI" chat page (header and floating AI buttons open the same chat as a panel)
     ];
   },

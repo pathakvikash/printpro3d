@@ -16,6 +16,7 @@ Only the owner can supply or do these. Nothing here is invented in code; the sit
 - [ ] Business name, city (`NEXT_PUBLIC_BUSINESS_NAME`, `NEXT_PUBLIC_BUSINESS_CITY`), address on `/about` and `/contact` (marked `// OWNER:`)
 - [ ] Patna base details still pending: full address and PIN, phone, whether local pickup exists, delivery times and charges (decided so far: India only, base Patna, Bihar; see `src/lib/business.ts`)
 - [ ] GSTIN (`NEXT_PUBLIC_GSTIN`), or state "not registered"
+- [ ] Replace the samples: outside production (`next dev`) the footer, home tolerance box and product pages show fake values from `src/lib/sampleBusiness.ts` under a "Sample details, not real" badge. Production never shows them. Set the real values as Vercel env vars: `NEXT_PUBLIC_BUSINESS_NAME`, `NEXT_PUBLIC_BUSINESS_CITY`, `NEXT_PUBLIC_GSTIN`, `NEXT_PUBLIC_BUSINESS_ADDRESS`, `NEXT_PUBLIC_PHONE`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_DELIVERY_INFO`, `NEXT_PUBLIC_RETURNS_INFO`, `NEXT_PUBLIC_PAYMENT_METHODS`, then redeploy. Any one set hides all samples. Measured tolerance, layer height and part photos are not env vars: send them and the maintainer replaces the sample tiles and text.
 
 ## Content
 

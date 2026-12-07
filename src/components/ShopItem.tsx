@@ -22,7 +22,7 @@ import { AiAction, CardActions, BackToShop, previewBox, SpecRows, useAdded, useR
 
 const ExamplePreview = dynamic(() => import('./ExamplePreview'), { ssr: false });
 
-export default function ItemDetail({ p }: { p: Product }) {
+export default function ItemDetail({ p, embedded }: { p: Product; embedded?: boolean }) {
   const { item, ex, dims } = p;
   const { lines, add, toast } = useCart();
   const reduceMotion = useReduceMotion();
@@ -52,11 +52,11 @@ export default function ItemDetail({ p }: { p: Product }) {
 
   return (
     <div className="space-y-6">
-      <BackToShop />
+      {!embedded && <BackToShop />}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="text-xs font-medium uppercase tracking-wider text-indigo-600 dark:text-indigo-400">{shopCatLabel(shopCat(item.id) ?? '')}</span>
-          <h1 className="mt-1 text-3xl font-bold text-gray-900 dark:text-white">{item.name}</h1>
+          {(() => { const H = embedded ? 'h2' : 'h1'; return <H className="mt-1 text-3xl font-bold text-gray-900 dark:text-white">{item.name}</H>; })()}
         </div>
         <SaveButton savedKey={`shop:${item.id}`} name={item.name} />
       </div>

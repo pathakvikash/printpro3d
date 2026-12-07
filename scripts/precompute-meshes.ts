@@ -11,11 +11,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { EXAMPLES } from '../src/lib/examples.ts';
 import { adaptedKits, kitPartMesh } from '../src/lib/kits/adapt.ts';
+import { KITS } from '../src/lib/kits.ts';
 import { encodeMesh, kitKey, shapesKey } from '../src/lib/meshCache.ts';
 import { buildMesh } from '../src/lib/playground.ts';
 import { PARTS } from '../src/lib/parts.ts';
 import { partShapes } from '../src/lib/partModels.ts';
-import { TEMPLATES, defaultCfg, normalizeCfg } from '../src/lib/templateDefs.ts';
+import { TEMPLATES, defaultCfg, normalizeCfg, templateById } from '../src/lib/templateDefs.ts';
 import { buildTemplate, templateMesh } from '../src/lib/templates.ts';
 
 const pub = path.resolve(import.meta.dirname, '../public');
@@ -31,6 +32,15 @@ for (const e of EXAMPLES) add({ key: shapesKey(e.shapes, false), label: `example
 for (const p of PARTS) { const s = partShapes(p); add({ key: shapesKey(s, false), label: `part ${p.id}`, make: () => buildMesh(s) }); }
 for (const kit of adaptedKits().flatMap((k) => [k, ...(k.variants ?? [])]))
   for (const it of kit.items) add({ key: kitKey(it.templateId, it.config), label: `kit ${it.templateId}`, make: () => kitPartMesh(it.templateId, it.config, read) });
+
+// template lines of a kit at the kit's own settings (the kit page and the from price read them)
+for (const kit of KITS.flatMap((k) => [k, ...(k.variants ?? [])]))
+  for (const it of kit.items) {
+    const t = templateById(it.templateId);
+    if (!t) continue;
+    const { shapes } = buildTemplate(t, normalizeCfg(t, it.config));
+    add({ key: shapesKey(shapes, true), label: `kit template ${kit.id}/${t.id}`, make: () => templateMesh(shapes) });
+  }
 
 if (process.argv[2] !== undefined) { // child: build one item, write its file
   const t = tasks[Number(process.argv[2])];

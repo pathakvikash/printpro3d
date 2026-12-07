@@ -1,3 +1,4 @@
+'use client';
 // "Electronics & parts": the non-printed parts our kits list, offered by enquiry. Each card opens a part page with a reference 3D model and a blueprint.
 // No prices, no cart, no stock. The sourced motors keep their citation and the 'Test it in Build' link.
 import Link from 'next/link';

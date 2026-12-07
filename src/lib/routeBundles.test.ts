@@ -37,26 +37,30 @@ function heavyReached(entries: string[]) {
   const heavyFile = /^(lib\/(templates|playground|kits|shopProducts|partModels|assemblyBlueprint)\.ts|lib\/kits\/|components\/(PrintMaterial|KitShop|TemplateShop|ExamplePreview|ModelViewer|WebGLCanvas)\.tsx$)/;
   const seen = new Set<string>();
   const bad: string[] = [];
-  const walk = (file: string) => {
+  const walk = (file: string, client = false) => {
     const rel = relative(src, file);
-    if (seen.has(rel)) return;
-    seen.add(rel);
-    if (heavyFile.test(rel)) { bad.push(rel); return; }
     const code = readFileSync(file, 'utf8');
+    client ||= /^['"]use client['"]/m.test(code);
+    const key = client ? `${rel}#client` : rel; // a file seen from a server parent is walked again when a client module reaches it
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (heavyFile.test(rel)) { bad.push(rel); return; }
+    // runs on the server at build time, never in a client bundle; but a 'use client' module importing it would ship it (and fs, three) to the browser
+    if (/^\/\/ SERVER ONLY/m.test(code)) { if (client) bad.push(`${rel} (SERVER ONLY, imported from a client module)`); return; }
     for (const m of code.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+'([^']+)'|^import\s+'([^']+)'/gm)) {
       const spec = m[1] ?? m[2];
       if (heavyPkg.test(spec)) { bad.push(`${spec} (from ${rel})`); continue; }
       const base = spec.startsWith('@/') ? join(src, spec.slice(2)) : spec.startsWith('.') ? resolve(dirname(file), spec) : null;
       const hit = base && ['', '.ts', '.tsx', '/index.ts'].map((e) => base + e).find((c) => existsSync(c) && statSync(c).isFile());
-      if (hit) walk(hit);
+      if (hit) walk(hit, client);
     }
   };
   for (const f of entries) walk(join(src, f));
-  return { bad, seen };
+  return { bad, seen: new Set([...seen].map((x) => x.replace(/#client$/, ''))) };
 }
 
 test('/shop static import graph never reaches three, the CSG or a mesh builder', () => {
-  const { bad, seen } = heavyReached(['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds', 'KitHero', 'HeroPart'].map((f) => `components/${f}.tsx`)); // HeroPart (the home hero): three loads only via its next/dynamic
+  const { bad, seen } = heavyReached(['app/page.tsx', 'app/shop/page.tsx', ...['ShopRoute', 'ShopOrder', 'ShopCards', 'ShopParts', 'MotorShelf', 'HomeShop', 'CompleteBuilds', 'KitHero', 'HeroPart'].map((f) => `components/${f}.tsx`)]); // HeroPart (the home hero): three loads only via its next/dynamic
   assert.deepEqual(bad, []);
   assert.ok(seen.size > 8, 'the walk found the graph');
 });

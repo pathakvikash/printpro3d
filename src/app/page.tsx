@@ -1,253 +1,117 @@
 import Link from 'next/link';
 import Icon, { type IconName } from '@/components/Icon';
-import { ArtTile, BedArt, StartArt } from '@/components/Art';
-import { redirect } from 'next/navigation';
-import CompleteBuilds from '@/components/CompleteBuilds';
 import HeroPart from '@/components/HeroPart';
 import HeroDrop from '@/components/HeroDrop';
-import Capabilities from '@/components/Capabilities';
-import MaterialCards from '@/components/MaterialCards';
-import FlowStrip from '@/components/FlowStrip';
-import { modelFor, pickProvider } from '@/lib/aiDesign';
-import { aiEnv } from '@/lib/aiSettings';
-import { BED_MM } from '@/lib/quote';
+import MaterialsTable from '@/components/product/MaterialsTable';
+import { ProductGrid } from '@/components/product/ProductCard';
+import { IconTile, SampleBadge, SectionHead, StatStrip, btnPrimary, btnSecondary } from '@/components/ui/kit';
+import { SAMPLE_PRINT, samplesAllowed } from '@/lib/sampleBusiness';
+import { HOBBY_PAGES } from '@/lib/dronesRobotics';
+import { summaries } from '@/lib/productData';
+import { BED_MM, MATERIALS } from '@/lib/quote';
+import { ALLOWED_EXTS } from '@/lib/uploadRules';
 
-// read per request: the AI choice depends on MESHY_API_KEY at runtime, not at build time
-export const dynamic = 'force-dynamic';
-
-// only claims the code backs: owner reviews each order and sends the payment link (api/orders), bed size from BED_MM
-const TRUST: { title: string; text: string; icon: IconName | 'bed' }[] = [
-  { icon: 'userCheck', title: 'Every order is reviewed', text: 'A person checks your file and price before anything is printed.' },
-  { icon: 'link', title: 'Pay after we confirm', text: 'You get a payment link once we have confirmed the order. Nothing is charged at checkout.' },
-  { icon: 'bed', title: `Up to ${BED_MM.x} × ${BED_MM.y} × ${BED_MM.z} mm`, text: 'Largest part we can print in one piece.' },
+// Static: prices are computed at build time from the print meshes (productData.ts). The old /?start=<step> links are redirects in next.config.ts.
+const FEATURED = 4;
+const STEPS: { icon: IconName; title: string; text: string }[] = [
+  { icon: 'upload', title: 'Upload or pick', text: 'Send an STL or OBJ file, or pick a kit or part from the shop.' },
+  { icon: 'layers', title: 'Choose material and quantity', text: 'The price updates as you choose.' },
+  { icon: 'clipboard', title: 'We review, you pay, we print', text: 'A person checks every order. You pay after we confirm, then we print and ship.' },
+];
+const FAQ: [string, string][] = [
+  ['Where do you deliver?', 'Within India only, for now. We are based in Patna, Bihar.'],
+  ['When do I pay?', 'After we confirm your order. You get a payment link then; nothing is charged at checkout.'],
+  ['Is the instant price final?', 'It is an estimate from your file. We review every order and confirm the total before you pay. Some jobs are quoted by hand: files we cannot measure, large quantities and laser cutting.'],
+  ['Which file types can I send?', `${ALLOWED_EXTS.map((e) => e.replace('.', '').toUpperCase()).join(', ')} files. Meshes should be closed (watertight) so the volume can be measured.`],
+  ['Are electronics included in kits?', 'No. Kits are the printed parts. Each kit page lists what to buy separately.'],
+  ['Can you make something that is not in the shop?', 'Yes. Describe it, share a photo, or use the builder; we review it and reply with the next steps.'],
 ];
 
-// old links were /?start=<step>; keep them working
-const START_ROUTES: Record<string, string> = { file: '/quote', idea: '/request', ai: '/ai', design: '/draw', shop: '/shop', build: '/playground?mode=build', track: '/track' };
-
-// three starting points, in the order a visitor is likely to be ready; each says what to bring and what happens next
-const STARTS = [
-  { href: '/quote', art: 'file', title: 'Have a 3D file?', text: 'Upload your STL or OBJ file to check your print price.', action: 'Quote' },
-  {
-    href: '/request',
-    art: 'idea',
-    title: 'Have an idea?',
-    text: "Describe what you want to make or share a reference photo. We'll review it and get back to you with the next steps.",
-    action: 'Describe',
-  },
-  {
-    href: '/request?type=replacement',
-    art: 'part',
-    title: 'Need a part reproduced?',
-    text: "Share a photo and details of the original part. We'll review whether it can be reproduced.",
-    action: 'Replace',
-  },
-] as const;
-
-// what we do besides printing: plain links, enquiry or quote only until the owner sets prices
-const SERVICES = [
-  { href: '/quote', title: '3D printing', text: 'Upload a file for an instant price, or describe an idea.' },
-  { href: '/laser', title: 'Laser cutting and engraving', text: 'Acrylic, MDF and plywood sheets. Send a 2D file; quote on request.' },
-  { href: '/shop#supplies', title: 'Printing materials', text: 'Filament, resin and laser sheets. Enquire for price and availability.' },
-] as const;
-
-// smaller, secondary tools; the AI ones appear only when their provider is configured
-const MORE = [
-  { href: '/playground?mode=build', label: 'Build from shapes', icon: 'shapes' },
-  { href: '/laser', label: 'Laser cutting', icon: 'bolt' },
-  { href: '/shop#supplies', label: 'Printing materials', icon: 'layers' },
-  { href: '/ai', label: 'Build with AI', icon: 'spark' }, // the chat says itself when AI is off
-  { href: '/draw', label: 'Draw with AI', icon: 'edit', needs: 'design' },
-] as const;
-
-const STEPS = [
-  { icon: 'upload', title: 'Start your way', text: 'Upload a file, describe an idea, or pick a ready item.', links: [{ href: '/quote', label: 'Upload a file' }, { href: '/shop', label: 'Shop' }, { href: '/request', label: 'Describe an idea' }] },
-  { icon: 'layers', title: 'Choose material and quantity', text: 'The price updates as you choose.', links: [{ href: '/materials', label: 'Compare materials' }] },
-  { icon: 'clipboard', title: 'We check, confirm and print', text: 'We review every order and send you a payment link before we print.', links: [{ href: '/track', label: 'Track an order' }] },
-] as const;
-
-// OWNER: confirm this statement matches how you handle files
-const FILE_PROMISE = 'We use your files only to quote and print your order.';
-
-export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { start, ...rest } = await searchParams;
-  const target = typeof start === 'string' ? START_ROUTES[start] : undefined;
-  if (target) {
-    const q = new URLSearchParams();
-    for (const [k, v] of Object.entries(rest)) for (const x of [v].flat()) if (x !== undefined) q.append(k, x);
-    redirect(q.size ? `${target}?${q}` : target);
-  }
-  const env = await aiEnv();
-  const provider = pickProvider(env);
-  const designEnabled = (provider !== null && modelFor(provider, env) !== null) || process.env.NODE_ENV !== 'production';
-  const more = MORE.filter((c) => !('needs' in c) || designEnabled);
+export default function Home() {
+  const drones = summaries(HOBBY_PAGES.drones.kits).slice(0, FEATURED);
+  const robots = summaries(HOBBY_PAGES.robotics.kits).slice(0, FEATURED);
+  const facts = [
+    { label: 'Largest part in one piece (mm)', value: `${BED_MM.x} × ${BED_MM.y} × ${BED_MM.z}` },
+    { label: 'Materials', value: Object.keys(MATERIALS).join(' · ') },
+    { label: 'File types', value: ALLOWED_EXTS.map((e) => e.replace('.', '').toUpperCase()).join(' · ') },
+    { label: 'Delivery', value: 'India only' },
+  ];
   return (
     <>
-      {/* Hero: plain copy, a file box that hands off to /quote, one text link. The 3D part is a lazy client island. */}
       <section className="relative flex items-center overflow-hidden border-b border-gray-200 bg-gray-50 text-gray-900 dark:border-gray-800 dark:bg-gray-950 dark:text-white lg:min-h-[32rem]">
         <div aria-hidden className="pointer-events-none absolute inset-0 hidden dark:block" style={{ background: 'radial-gradient(60% 80% at 85% 20%, rgb(109 74 224 / 0.28), transparent 70%)' }} />
         <HeroPart />
         <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
           <div className="max-w-xl">
-            <h1 className="pp-rise text-4xl font-bold leading-tight tracking-tight sm:text-5xl">3D printing and laser cutting to order, and printing materials.</h1>
-            <p className="mt-5 text-lg text-gray-700 dark:text-gray-300">
-              Send us an STL or OBJ file and see the price for each material. We review your order, then print and ship it. We also laser cut and engrave sheets, and sell filament, resin and laser sheets.
+            <h1 className="pp-rise text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">Made-to-order 3D printing, delivered across India.</h1>
+            <p className="mt-5 text-lg text-gray-700 dark:text-gray-300">Upload a 3D file and see the price for each material. We review your order, then print and ship it.</p>
+            <div className="mt-8"><HeroDrop /></div>
+            <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+              <span>India only</span><span aria-hidden>·</span><span>Pay after we confirm</span><span aria-hidden>·</span><span>Every order reviewed</span>
             </p>
-            <div className="mt-8">
-              <HeroDrop />
-            </div>
-            <p className="mt-5 text-sm text-gray-600 dark:text-gray-400">
-              Just looking?{' '}
-              <Link href="/playground?mode=build&example=shelf-bracket&price=1" className="font-medium text-indigo-700 underline underline-offset-4 hover:no-underline dark:text-indigo-400">Try a sample part</Link>
-              . {FILE_PROMISE}
+            <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+              No file yet? <Link href="/shop" className="font-medium text-indigo-700 underline underline-offset-4 hover:no-underline dark:text-indigo-400">Browse the shop</Link> or{' '}
+              <Link href="/request" className="font-medium text-indigo-700 underline underline-offset-4 hover:no-underline dark:text-indigo-400">describe your idea</Link>.
             </p>
           </div>
         </div>
       </section>
 
-      <section aria-label="What we do" className="border-b border-gray-200 bg-white py-6 dark:border-gray-800 dark:bg-gray-950">
-        <ul className="mx-auto grid max-w-7xl gap-3 px-4 sm:px-6 md:grid-cols-3">
-          {SERVICES.map((v) => (
-            <li key={v.href}>
-              <Link href={v.href} className="block h-full rounded-xl border border-gray-200 bg-gray-50 p-4 hover:border-indigo-500 dark:border-gray-800 dark:bg-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
-                <span className="block font-semibold text-gray-900 dark:text-white">{v.title}</span>
-                <span className="mt-1 block text-sm text-gray-600 dark:text-gray-400">{v.text}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="mx-auto max-w-7xl space-y-20 px-4 py-14 sm:px-6 sm:py-20">
+        <StatStrip items={facts} label="Key facts" />
 
-      <div className="border-b border-gray-200 bg-white py-10 dark:border-gray-800 dark:bg-gray-950">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6"><CompleteBuilds featured="drones" limit={4} id="home-drones-h" title="Drones" lead="Printed frames and parts for FPV, whoop, pocket and helicopter builds." /></div>
-      </div>
-
-      <div className="border-b border-gray-200 bg-white py-10 dark:border-gray-800 dark:bg-gray-950">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6"><CompleteBuilds featured="robots" limit={4} id="home-robots-h" title="Robots" lead="Rovers, walkers, arms and desk robots, printed to order." /></div>
-      </div>
-
-      <div className="border-b border-gray-200 bg-white px-4 py-4 dark:border-gray-800 dark:bg-gray-950 sm:px-6">
-        <div className="mx-auto max-w-7xl"><FlowStrip current="pick" /></div>
-      </div>
-
-      <section aria-label="How we work" className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
-        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-3 md:gap-10">
-          {TRUST.map((t) => (
-            <div key={t.title} className="pp-lift pp-rise flex gap-4 rounded-xl border border-gray-200 bg-gray-50 p-5 dark:border-gray-800 dark:bg-gray-900">
-              {t.icon === 'bed' ? <BedArt /> : <ArtTile><Icon name={t.icon} className="h-6 w-6" /></ArtTile>}
-              <div>
-                <p className="font-semibold text-gray-900 dark:text-white">{t.title}</p>
-                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t.text}</p>
-              </div>
+        {[{ id: 'home-drones-h', title: 'Drones', lead: 'Printed frames and kits for FPV, whoop, pocket and helicopter builds.', items: drones, href: '/drones' }, { id: 'home-robots-h', title: 'Robots', lead: 'Desk pets, rovers, walkers and arms, printed to order.', items: robots, href: '/robotics' }].map((g) => (
+          <section key={g.id} aria-labelledby={g.id} className="space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <SectionHead id={g.id} eyebrow="Featured" title={g.title} lead={g.lead} />
+              <Link href={g.href} className={btnSecondary}>See all {g.title.toLowerCase()}</Link>
             </div>
-          ))}
-        </div>
-      </section>
+            <ProductGrid items={g.items} />
+          </section>
+        ))}
 
-      <Capabilities />
-
-      <section aria-labelledby="start-heading" className="py-16 sm:py-20 bg-gray-50 dark:bg-gray-900">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <h2 id="start-heading" className="text-3xl sm:text-4xl font-bold tracking-tight text-gray-900 dark:text-white">Start with what you&apos;ve got.</h2>
-          <p className="mt-3 max-w-xl text-gray-600 dark:text-gray-400">
-            Have a 3D file, an idea, or an existing part? Choose a starting point and we&apos;ll take it from there.
-          </p>
-          <ol className="mt-10 grid gap-6 md:grid-cols-3">
-            {STARTS.map((c, i) => (
-              <li key={c.title}>
-                <Link
-                  href={c.href}
-                  className="pp-lift group flex h-full flex-col rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
-                >
-                  <span className="flex items-center justify-between">
-                    <span aria-hidden className="text-sm font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">0{i + 1}</span>
-                    <span aria-hidden className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"><StartArt kind={c.art} /></span>
-                  </span>
-                  <span className="mt-2 block text-xl font-semibold text-gray-900 transition-colors group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-400">{c.title}</span>
-                  <span className="mt-2 block flex-1 text-gray-600 dark:text-gray-400">{c.text}</span>
-                  <span className="mt-4 font-semibold text-indigo-600 dark:text-indigo-400">
-                    <span className="underline-offset-4 group-hover:underline">{c.action}</span>
-                    <span aria-hidden className="ml-1 inline-block transition-transform group-hover:translate-x-1"> →</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-8 text-sm text-gray-500 dark:text-gray-400">More ways to create</p>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {more.map((m) => (
-              <li key={m.href}>
-                <Link href={m.href} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-gray-300 bg-white px-4 text-sm font-medium text-gray-800 transition-colors hover:border-indigo-500 hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100 dark:hover:text-indigo-300">
-                  <Icon name={m.icon} className="h-4 w-4 text-indigo-600 dark:text-indigo-300" />{m.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section className="py-20 bg-gray-50 dark:bg-gray-900">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white">How it works</h2>
-          <ol className="relative mt-10 grid gap-6 md:grid-cols-3">
-            <span aria-hidden className="absolute left-[2.1rem] top-8 bottom-8 w-px bg-indigo-200 dark:bg-indigo-500/30 md:hidden" />
-            <span aria-hidden className="absolute left-[16%] right-[16%] top-8 hidden h-px bg-indigo-200 dark:bg-indigo-500/30 md:block" />
+        <section aria-labelledby="how-h" className="space-y-6">
+          <SectionHead id="how-h" eyebrow="How it works" title="Three steps" />
+          <ol className="grid gap-4 md:grid-cols-3">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="pp-lift pp-rise relative rounded-xl border border-gray-200 border-t-2 border-t-indigo-600 bg-white p-5 dark:border-gray-800 dark:border-t-indigo-500 dark:bg-gray-950">
-                <div className="flex items-center gap-3">
-                  <ArtTile className="relative ring-4 ring-white dark:ring-gray-950"><Icon name={s.icon} className="h-6 w-6" /></ArtTile>
-                  <p className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">Step {i + 1}</p>
-                </div>
-                <h3 className="mt-2 text-lg font-semibold text-gray-900 dark:text-white">{s.title}</h3>
-                <p className="mt-2 text-gray-600 dark:text-gray-300">{s.text}</p>
-                <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
-                  {s.links.map((l) => (
-                    <Link key={l.href} href={l.href} className="text-indigo-600 underline underline-offset-4 hover:no-underline dark:text-indigo-400">{l.label}</Link>
-                  ))}
-                </p>
+              <li key={s.title} className="rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-950">
+                <div className="flex items-center gap-3"><IconTile name={s.icon} /><span className="text-3xl font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">{i + 1}</span></div>
+                <h3 className="mt-4 font-semibold text-gray-900 dark:text-white">{s.title}</h3>
+                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{s.text}</p>
               </li>
             ))}
           </ol>
-          <p className="mt-8">
-            <Link href="/how-it-works" className="font-medium text-indigo-600 dark:text-indigo-400 underline underline-offset-4 hover:no-underline">
-              More questions and answers
-            </Link>
-          </p>
-        </div>
-      </section>
+        </section>
 
-      {/* Materials teaser: the same cards as /materials; details there */}
-      <section className="py-20 bg-white dark:bg-gray-950">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Materials</h2>
-          <p className="mt-3 text-gray-600 dark:text-gray-400">Each material has its own live price on the quote step.</p>
-          <div className="mt-8"><MaterialCards /></div>
-          <p className="mt-4">
-            <Link href="/materials" className="font-medium text-indigo-600 dark:text-indigo-400 underline underline-offset-4 hover:no-underline">
-              Compare materials
-            </Link>
-          </p>
-        </div>
-      </section>
+        <section aria-labelledby="mat-h" className="space-y-6">
+          <SectionHead id="mat-h" eyebrow="Materials" title="Pick the plastic" lead={<>Words compare the four materials against each other. The price band is our rate per gram of printed weight. <Link href="/materials" className="font-medium text-indigo-600 underline underline-offset-4 dark:text-indigo-400">Full guide</Link></>} />
+          <MaterialsTable id="mat-h" />
+          <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
+            <h3 className="flex flex-wrap items-center gap-3 font-semibold text-gray-900 dark:text-white">Tolerances (typical FDM){samplesAllowed() && <SampleBadge />}</h3>
+            {samplesAllowed() && <p className="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">Measured on our printers: {SAMPLE_PRINT.tolerance}. Layer height {SAMPLE_PRINT.layerHeight}.</p>}
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">FDM printing typically holds about ±0.2 mm on small parts and slightly more on large ones. This is the usual range for the process, not a measurement of our printers and not a guarantee. For a tight fit, print one test piece first.</p>
+          </div>
+        </section>
 
-      {/* One closing call to action */}
-      <section className="py-16 bg-gray-900 dark:bg-gray-900 border-t border-gray-800">
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <h2 className="text-3xl font-bold text-white">Ready when you are</h2>
-          <p className="mt-3 text-lg text-gray-300">
-            Enter a quantity to see the price. We check every order before we print it.
-          </p>
-          <Link
-            href="/quote"
-            aria-label="Get an instant quote"
-            title="Get an instant quote"
-            className="mt-8 inline-flex min-h-12 whitespace-nowrap items-center justify-center px-8 py-4 rounded-md bg-white text-gray-900 font-semibold text-lg hover:bg-gray-100 transition-colors"
-          >
-            <Icon name="bolt" className="mr-2 h-5 w-5" />Quote
-          </Link>
-        </div>
-      </section>
+        <section aria-labelledby="faq-h" className="space-y-6">
+          <SectionHead id="faq-h" eyebrow="FAQ" title="Questions" />
+          <div className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-950">
+            {FAQ.map(([q, a]) => (
+              <details key={q} className="px-5 py-4"><summary className="cursor-pointer list-none font-medium text-gray-900 dark:text-white">{q}</summary><p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{a}</p></details>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="cta-h" className="rounded-2xl bg-gray-900 px-6 py-12 text-center dark:border dark:border-gray-800">
+          <h2 id="cta-h" className="text-3xl font-semibold tracking-tight text-white">Ready when you are</h2>
+          <p className="mx-auto mt-3 max-w-xl text-gray-300">Upload a file for a price in seconds. You pay only after we confirm.</p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link href="/quote" className={btnPrimary}><Icon name="upload" />Upload a file</Link>
+            <Link href="/laser" className="text-sm font-medium text-gray-300 underline underline-offset-4 hover:text-white">Laser cutting</Link>
+            <Link href="/shop#supplies" className="text-sm font-medium text-gray-300 underline underline-offset-4 hover:text-white">Printing materials</Link>
+          </div>
+        </section>
+      </div>
     </>
   );
 }

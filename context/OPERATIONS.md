@@ -104,6 +104,10 @@ Caps (env, see `.env.example`): `AI_REVISIONS_PER_PROJECT` (default 5 AI revisio
 
 `npm run designs:prune` deletes projects never ordered and older than 30 days, with their STL. Run it weekly (cron or by hand).
 
+## Sample business details (dev only)
+
+`src/lib/sampleBusiness.ts` holds obviously fake GSTIN, address, phone, delivery, returns, payment text, a sample tolerance and "Sample photo" tiles. They render only when `samplesAllowed()` is true (VERCEL_ENV and NODE_ENV both not `production`, so in practice `next dev` only; `next build`/`next start` and Vercel previews run as production) and, for the footer, only when none of the real env vars is set. Each use carries a "Sample details, not real" badge. Real values: set `NEXT_PUBLIC_BUSINESS_NAME`, `_BUSINESS_CITY`, `_GSTIN`, `_BUSINESS_ADDRESS`, `_PHONE`, `_WHATSAPP_NUMBER`, `_DELIVERY_INFO`, `_RETURNS_INFO`, `_PAYMENT_METHODS` (all `NEXT_PUBLIC_`) and redeploy; real env wins over samples (`src/lib/businessDetails.test.ts`).
+
 ## Deploy (Vercel)
 
 See the README. The first deploy is a manual step by the owner: import the repo under the personal Vercel account, add the private Blob store and env vars, then check the smoke test on the preview URL before sharing it.
