@@ -38,10 +38,14 @@ The demos for `pet`, `biped`, `quadruped`, `arm` stay (generic procedural animat
 5. Pocket drone (replaces the third-party pocket FPV kit).
 Also own RC car / car-robot if the owner wants wheeled kits back. Build each in the kit system (`src/lib/kits/*`), with an assembly blueprint, a demo and tests; do not re-add a credited design.
 
-## Not done
+## Autoplay and layout (done)
 
-- Autoplay demos (start on scroll into view, cap about 4 live WebGL contexts, release oldest off-screen, pause on hidden tab, reduced-motion still, small pause control). Today demos still start on tap. Plan: change `HobbyDemo.tsx` only (an IntersectionObserver plus a small module-level LRU of live keys replacing the single `live` slot); check there is no context-lost error after scrolling the page up and down twice; keep `routeBundles.test.ts` green.
-- Visual review: the new demos and cards were written without being rendered by the authors. Screenshot every demo mid-motion and every card before merging; expect framing (`VIEWS` per module) and look fixes.
+`HobbyDemo.tsx`: a tile starts when it scrolls into view (after requestIdleCallback), is unmounted when it leaves, at most 4 stay live (the oldest off-screen one goes first), pauses on a hidden tab, still pose with reduced motion, Pause button on every tile. Scrolling /robotics fully up and down twice peaked at 3 canvases with no console errors or context-lost events. /drones and /robotics now read: demos, kits, parts, electronics, CTAs. /shop has the demo section (`ShopDemos`) and a Demos chip.
+
+## Not verified
+
+- Only desk pet, rover, writing arm, hand, treat ball, boat and catapult were looked at (phone width, dark mode). Wheel, gear spinner and marble run, and the 1440 px layout, were not screenshotted; the boat water edge is soft and blobby.
+- One full `npm test` run was started; its summary was still pending when this was written (the two kit tests that needed HIDDEN_KITS were fixed and pass).
 
 ## Known weak spots
 
