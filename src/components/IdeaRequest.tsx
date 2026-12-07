@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { canGoDirect } from '@/lib/directMode';
+import { shrinkImage } from '@/lib/shrinkImage';
 import { imagesTotalProblem } from '@/lib/uploadRules';
 import { DESIGN_EXTS, MAX_DESIGN } from '@/lib/designFile';
 import { CATEGORIES, DELIVERABLES, QTY_BANDS } from '@/lib/catalog';
@@ -18,28 +18,6 @@ const PROMPTS: Record<string, string> = {
   material: 'Which material, colour or size, how much you need, and what it is for.',
   other: 'Tell us what you want made and what it needs to do.',
 };
-const MAX_IMG = 5 * 1024 * 1024;
-
-// On Vercel the whole request must stay under 4.5 MB: shrink photos to at most 1600 px JPEG (best effort; the original stays if it cannot be shrunk)
-async function shrink(f: File): Promise<File> {
-  try {
-    const bmp = await createImageBitmap(f);
-    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * k);
-    c.height = Math.round(bmp.height * k);
-    const g = c.getContext('2d');
-    if (!g) return f;
-    g.fillStyle = '#fff'; // JPEG has no transparency
-    g.fillRect(0, 0, c.width, c.height);
-    g.drawImage(bmp, 0, 0, c.width, c.height);
-    const out = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.85));
-    return out && out.size < f.size ? new File([out], f.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : f;
-  } catch {
-    return f;
-  }
-}
-
 // replacement: opened from "Need a part reproduced?"; same form, with prompts for the original part
 // mode: 'laser' (/laser) or 'material' (/request?material=<id>, with `part` carrying the material): category fixed, printed deliverable only
 // defaultCategory: preselected (not fixed) category, e.g. for a made-to-order item
@@ -56,9 +34,6 @@ export default function IdeaRequest({ replacement = false, part, mode, defaultCa
     const body = new FormData(e.currentTarget);
     const imgs = body.getAll('images').filter((f): f is File => f instanceof File && f.size > 0);
     if (imgs.length > 3) return setError('At most 3 images.');
-    if (imgs.some((f) => !/\.(png|jpe?g|webp)$/i.test(f.name) || f.size > MAX_IMG)) {
-      return setError('Images must be png, jpg or webp, up to 5MB each.');
-    }
     const design = mode === 'laser' ? body.get('designFile') : null;
     const dFile = design instanceof File && design.size > 0 ? design : null;
     if (!dFile) body.delete('designFile'); // never send an empty file part
@@ -67,8 +42,8 @@ export default function IdeaRequest({ replacement = false, part, mode, defaultCa
     }
     setBusy(true);
     try {
-      if ((imgs.length || dFile) && (await canGoDirect())) {
-        const small = await Promise.all(imgs.map(shrink));
+      if (imgs.length || dFile) {
+        const small = await Promise.all(imgs.map(shrinkImage));
         const tooBig = imagesTotalProblem([...small.map((f) => f.size), ...(dFile ? [dFile.size] : [])]);
         if (tooBig) throw new Error(tooBig);
         body.delete('images');
@@ -160,8 +135,8 @@ export default function IdeaRequest({ replacement = false, part, mode, defaultCa
         </div>
       )}
       {mode !== 'material' && <div>
-        <label htmlFor="images" className={label}>{replacement ? 'Photos of the original part (up to 3, png, jpg or webp, 5MB each)' : 'Reference images (optional, up to 3, png, jpg or webp, 5MB each)'}</label>
-        <input id="images" name="images" type="file" multiple accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" className={input} />
+        <label htmlFor="images" className={label}>{replacement ? 'Photos of the original part (up to 3, any size, we shrink them)' : 'Reference images (optional, up to 3, any size, we shrink them)'}</label>
+        <input id="images" name="images" type="file" multiple accept="image/*" className={input} />
       </div>}
 
       <ContactFields addressRequired={deliver !== 'file'} notes={false} />

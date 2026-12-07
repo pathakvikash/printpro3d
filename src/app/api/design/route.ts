@@ -7,6 +7,7 @@ import { DESIGN_PROMPT_MAX, IMAGE_MAX_BYTES, modelFor, parseModelReply, pickProv
 import { aiEnv } from '@/lib/aiSettings';
 import { runProvider } from '@/lib/aiProviders';
 import { filled, limited } from '@/lib/spam';
+import { IMAGE_ERR, IMAGE_REQUEST_MAX } from '@/lib/uploadRules';
 
 export const runtime = 'nodejs'; // provider code may spawn a child process
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,7 @@ export const maxDuration = 60; // seconds: one LLM call (the provider timeout is
 const MIME: Record<string, 'image/png' | 'image/jpeg' | 'image/webp'> = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
 };
-const IMG_ERR = 'Image must be png, jpg or webp, up to 5MB';
+const IMG_ERR = IMAGE_ERR;
 const FAILED = 'The AI service did not answer. Try again.';
 const err = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
   const slow = await limited(request, 'ai');
   if (slow) return slow;
   const len = request.headers.get('content-length');
-  if (len === null || !(Number(len) <= IMAGE_MAX_BYTES + 1024 * 1024)) return err('Request too large', 413);
+  if (len === null || !(Number(len) <= IMAGE_REQUEST_MAX)) return err('Request too large', 413);
 
   const env = await aiEnv(); // admin settings first, then env
   const provider = pickProvider(env);

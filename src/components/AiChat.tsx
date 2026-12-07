@@ -8,14 +8,13 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Icon from './Icon';
+import { shrinkImage } from '@/lib/shrinkImage';
 import { AI_DRAFT_KEY, CHAT_KEY, EMAIL_KEY, MAX_TEXT, NEW_MARK, addMsg, designFields, draftFor, lastDesign, parseHistory, replyMsg, validEmail, type ChatMsg } from '@/lib/aiChat';
 
 const ExamplePreview = dynamic(() => import('./ExamplePreview'), { ssr: false, loading: () => <p className="p-4 text-sm text-gray-500 dark:text-gray-400">Loading preview…</p> });
 const AiGenerate = dynamic(() => import('./AiGenerate'), { ssr: false, loading: () => <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p> });
 
 const GENERIC = 'The AI service did not answer. Try again.';
-const TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-const MAX_IMG = 5 * 1024 * 1024;
 const COMPACT_IDEAS = ['Make it 10 mm taller', 'Add two M3 holes', 'Make it 20% wider'];
 const IDEAS = ['A wall hook for a backpack', 'A stand for my phone at 60 degrees', 'A box 80 x 50 x 30 mm with a lid'];
 const btn = 'inline-flex items-center gap-1.5 rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-1.5 text-sm font-medium text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-indigo-500';
@@ -65,11 +64,16 @@ export function AiChat({ onLeave, titleId, compact }: { onLeave?: () => void; ti
     return () => ctl.current?.abort();
   }, []);
 
-  const pick = (f: File | undefined) => {
+  const pick = async (f: File | undefined) => {
     setNote(null);
     if (!f) return setPhoto(null);
-    if (!TYPES.includes(f.type) || f.size > MAX_IMG) { if (fileInput.current) fileInput.current.value = ''; return setNote('The photo must be png, jpg or webp, up to 5 MB.'); }
-    setPhoto(f);
+    try {
+      setPhoto(await shrinkImage(f));
+    } catch (e) {
+      if (fileInput.current) fileInput.current.value = '';
+      setPhoto(null);
+      setNote(e instanceof Error ? e.message : 'This photo could not be read.');
+    }
   };
 
   const send = async (e?: React.FormEvent) => {
@@ -225,7 +229,7 @@ export function AiChat({ onLeave, titleId, compact }: { onLeave?: () => void; ti
               className={field}
             />
             <div className="flex items-center gap-2">
-              <input ref={fileInput} id={`${id}-img`} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+              <input ref={fileInput} id={`${id}-img`} type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
               {!compact && <label htmlFor={`${id}-img`} aria-label="Attach a photo" title="Attach a photo" className={`${btn} cursor-pointer`}><Icon name="upload" />Photo</label>}
               <span className="mr-auto text-xs text-gray-500 dark:text-gray-400">{text.length}/{MAX_TEXT}</span>
               <button type="submit" disabled={busy || (!text.trim() && !photo)} aria-label={target ? 'Send the change' : 'Send'} title={target ? 'Send the change' : 'Send'} className={primary}><Icon name="arrow" />{target ? 'Refine' : 'Send'}</button>

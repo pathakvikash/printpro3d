@@ -8,10 +8,11 @@ import { meshyEnabled } from '@/lib/meshy';
 import { startJob } from '@/lib/aiGenerate';
 import { filled, limited } from '@/lib/spam';
 import { ownerFor, withCookie } from '@/lib/fileAccess';
+import { IMAGE_ERR, IMAGE_MAX, IMAGE_REQUEST_MAX } from '@/lib/uploadRules';
 
 export const maxDuration = 30; // seconds: starts a Meshy task and returns; the browser polls /api/generate/[id]
 
-const MAX_IMG = 5 * 1024 * 1024;
+const MAX_IMG = IMAGE_MAX;
 const MIME: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 const err = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
   if (!meshyEnabled()) return err('AI generation is not available right now. Please use "I have an idea" and we will review it and send you a quote.', 503);
 
   const len = request.headers.get('content-length');
-  if (len === null || !(Number(len) <= MAX_IMG + 1024 * 1024)) return err('Request too large', 413);
+  if (len === null || !(Number(len) <= IMAGE_REQUEST_MAX)) return err('Request too large', 413);
   let form: FormData;
   try {
     form = await request.formData();
@@ -48,9 +49,9 @@ export async function POST(request: Request) {
       const f = get('image');
       if (!(f instanceof File) || f.size === 0) throw new Error('image is required');
       const ext = path.extname(f.name).toLowerCase();
-      if (!MIME[ext] || f.size > MAX_IMG) throw new Error('Image must be png, jpg or webp, up to 5MB');
+      if (!MIME[ext] || f.size > MAX_IMG) throw new Error(IMAGE_ERR);
       const bytes = new Uint8Array(await f.arrayBuffer());
-      if (!isImage(bytes, ext)) throw new Error('Image must be png, jpg or webp, up to 5MB');
+      if (!isImage(bytes, ext)) throw new Error(IMAGE_ERR);
       dataUri = `data:${MIME[ext]};base64,${Buffer.from(bytes).toString('base64')}`;
     }
   } catch (e) {

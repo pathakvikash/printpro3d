@@ -3,11 +3,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from './Icon';
+import { shrinkImage } from '@/lib/shrinkImage';
 import { label, secondaryBtn, submitBtn } from './ContactFields';
 
 const MAX_TEXT = 600;
-const MAX_IMG = 5 * 1024 * 1024;
-const TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const STORE_KEY = 'printpro3d.aidesign.v1';
 const GENERIC = 'The AI service did not answer. Try again.';
 const panel = 'rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 p-6 space-y-5';
@@ -44,12 +43,15 @@ export default function AiDesign({ onDesigner }: { onDesigner: () => void }) {
     setFile(null);
     if (fileInput.current) fileInput.current.value = '';
   };
-  const pick = (f: File | undefined) => {
+  const pick = async (f: File | undefined) => {
     setFileError(null);
     if (!f) return clearFile();
-    if (!TYPES.includes(f.type)) { clearFile(); return setFileError('The photo must be png, jpg or webp.'); }
-    if (f.size > MAX_IMG) { clearFile(); return setFileError('The photo must be 5 MB or smaller.'); }
-    setFile(f);
+    try {
+      setFile(await shrinkImage(f));
+    } catch (e) {
+      clearFile();
+      setFileError(e instanceof Error ? e.message : 'This photo could not be read.');
+    }
   };
 
   const fail = (m: string) => { setError(m); setPhase('failed'); };
@@ -140,7 +142,7 @@ export default function AiDesign({ onDesigner }: { onDesigner: () => void }) {
             ref={fileInput}
             id={`${id}-img`}
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/*"
             onChange={(e) => pick(e.target.files?.[0])}
             aria-describedby={`${id}-imghint`}
             className={`${field} text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-gray-800 dark:file:bg-gray-800 dark:file:text-gray-100`}
