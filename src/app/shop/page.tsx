@@ -24,18 +24,18 @@ export default function ShopPage() {
       <ChipLinks items={chips} label="Jump to a group" />
       <div className="space-y-14 pt-6">
         <section id="kits" aria-labelledby="kits-h" className="scroll-mt-24 space-y-6">
-          <SectionHead id="kits-h" eyebrow="Kits" title="Complete printed kits" lead="Every printed part, ready to assemble. Electronics are listed separately and not included." />
+          <SectionHead id="kits-h" eyebrow="Kits" icon="cube" title="Complete printed kits" lead="Every printed part, ready to assemble. Electronics are listed separately and not included." />
           <ProductGrid items={kits} />
           <h3 id="compare-h" className="text-lg font-semibold text-gray-900 dark:text-white">Compare kits</h3>
           <KitCompare kits={kits} id="compare-h" />
         </section>
         <section id="configurable" aria-labelledby="configurable-h" className="scroll-mt-24 space-y-6">
-          <SectionHead id="configurable-h" eyebrow="Configurable parts" title="Parts sized to your measurements" lead="Change the size, see the price move, then request a quote." />
+          <SectionHead id="configurable-h" eyebrow="Configurable parts" icon="ruler" title="Parts sized to your measurements" lead="Change the size, see the price move, then request a quote." />
           <ProductGrid items={templates} />
         </section>
         {items.length > 0 && (
           <section id="ready" aria-labelledby="ready-h" className="scroll-mt-24 space-y-6">
-            <SectionHead id="ready-h" eyebrow="Ready-made parts" title="Ready-made designs" lead="Fixed designs at a fixed price per piece." />
+            <SectionHead id="ready-h" eyebrow="Ready-made parts" icon="tag" title="Ready-made designs" lead="Fixed designs at a fixed price per piece." />
             <ProductGrid items={items} />
           </section>
         )}

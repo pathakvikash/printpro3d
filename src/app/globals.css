@@ -15,6 +15,12 @@
   --color-indigo-700: #5a3bc2;
 }
 
+/* Inherited text colour: without it, cells with no text class were near-black in dark mode. */
+body { color: var(--color-gray-900); }
+.dark body { color: var(--color-gray-100); }
+.pp-dot { background: var(--dot-l); }
+.dark .pp-dot { background: var(--dot-d); }
+
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
