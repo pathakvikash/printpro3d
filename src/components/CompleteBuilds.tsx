@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Icon from './Icon';
 import { shopCatLabel } from '@/lib/catalog';
-import { KIT_FEATURED, KIT_METAS, kitMetaPartCount, type Featured, type KitMeta } from '@/lib/kitMeta';
+import { KIT_FEATURED, VISIBLE_KIT_METAS, kitMetaPartCount, type Featured, type KitMeta } from '@/lib/kitMeta';
 
 // photo kits in this order, then the SO-101 arm (3D only), then everything else as listed
 const FIRST = ['robot-dog', 'car-robot', 'open-rc-car', 'pocket-drone', 'humanoid-biped', 'so101-arm'];
@@ -33,7 +33,7 @@ function Thumb({ kit }: { kit: KitMeta }) {
   );
 }
 
-const ORDERED = KIT_METAS.filter((k) => k.hasAssembly).map((k, i) => ({ k, i })).sort((a, b) => rank(a.k) - rank(b.k) || a.i - b.i).map((x) => x.k);
+const ORDERED = VISIBLE_KIT_METAS.filter((k) => k.hasAssembly).map((k, i) => ({ k, i })).sort((a, b) => rank(a.k) - rank(b.k) || a.i - b.i).map((x) => x.k);
 
 // featured: only that landing's kits ('rest': neither); ids: only these kits, in that order (/drones, /robotics)
 export default function CompleteBuilds({ limit, id = 'builds-h', anchor, featured, ids, title, heading, lead = 'Every printed part, ready to assemble. Electronics listed separately.' }: { limit?: number; id?: string; anchor?: string; featured?: Featured | 'rest'; ids?: string[]; title?: string; heading?: string; lead?: string }) {

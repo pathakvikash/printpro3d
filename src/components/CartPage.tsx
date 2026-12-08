@@ -10,7 +10,7 @@ import { SETUP_FEE } from '@/lib/quote';
 import { EMAIL } from '@/lib/contact';
 import { INDIAN_STATES, shippingError } from '@/lib/shipping';
 import { SHOP_CATEGORIES } from '@/lib/catalog';
-import { KIT_METAS, kitMetaPartCount } from '@/lib/kitMeta';
+import { VISIBLE_KIT_METAS, kitMetaPartCount } from '@/lib/kitMeta';
 import { groupLines, lineHref, lineMaterial, lineName, lineSettings, shopItem, type Section } from '@/lib/cartView';
 import { SavedRows, QtyStepper, iconBtn, iconBtnDanger, toPayloadItem } from './CartDrawer';
 import { useCart } from './CartProvider';
@@ -214,7 +214,7 @@ function Empty() {
       <div className="space-y-3 text-left">
         <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Popular kits</h3>
         <ul className="grid gap-3 sm:grid-cols-3">
-          {KIT_METAS.slice(0, 3).map((k) => (
+          {VISIBLE_KIT_METAS.slice(0, 3).map((k) => (
             <li key={k.id}>
               <Link href={`/shop/${k.id}`} className="block h-full rounded-xl border border-gray-200 p-4 transition-colors hover:border-indigo-500 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-gray-700">
                 <span className="font-semibold text-gray-900 dark:text-gray-100">{k.title}</span>

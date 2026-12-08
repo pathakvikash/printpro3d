@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CATALOG, shopCat } from './catalog.ts';
+import { CATALOG, HIDDEN_KITS, shopCat } from './catalog.ts';
 import { MAX_TPL_LINES, addLine, lineKey, type CartLine } from './cart.ts';
 import { isKitKey } from './kits/adapt.ts';
 import { KITS, boughtPartIds, boughtText, kitBlocked, kitById, kitLines, kitsUsingPart } from './kits.ts';
@@ -16,7 +16,7 @@ test('kit ids are unique and do not clash with parts; each has a shop category a
   const ids = [...CATALOG, ...TEMPLATES, ...KITS].map((x) => x.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const k of KITS) {
-    assert.equal(shopCat(k.id), k.category, k.id);
+    assert.equal(shopCat(k.id), HIDDEN_KITS.has(k.id) ? null : k.category, k.id); // third-party kits are hidden (catalog.ts HIDDEN_KITS)
     assert.ok(k.boughtParts.length >= (k.id === 'car-robot' ? 0 : 2) && k.items.length >= 3, k.id); // the car-robot upstream lists no bought parts
     assert.ok(!/[$₹]|https?:|\d+\s?(usd|inr)/i.test(k.blurb + k.boughtParts.map(boughtText).join(' ')), `${k.id}: no prices or links`);
   }

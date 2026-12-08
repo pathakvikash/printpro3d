@@ -4,8 +4,16 @@
 import { useEffect } from 'react';
 
 import SafeCanvas from './WebGLCanvas';
-import { CameraRig, Stage, disposeMaterials } from './HobbyKit';
+import { CameraRig, Stage, disposeMaterials, type View } from './HobbyKit';
 import { DroneScene } from './HobbyDrones';
+import { WritingArm } from './HobbyWriter';
+import { HamsterWheel, TreatBall } from './HobbyPets';
+import { Boat } from './HobbyWater';
+import { Catapult, Spinner, Marble } from './HobbyToys';
+import { VIEWS as WRITER_VIEWS } from './HobbyWriter';
+import { VIEWS as PET_VIEWS } from './HobbyPets';
+import { VIEWS as WATER_VIEWS } from './HobbyWater';
+import { VIEWS as TOY_VIEWS } from './HobbyToys';
 import { Arm, Biped, Hand, Pet, Quadruped, Rover } from './HobbyRobots';
 
 export type { DemoId } from '@/lib/dronesRobotics';
@@ -19,14 +27,21 @@ function Scene({ id }: { id: DemoId }) {
     case 'hand': return <Hand />;
     case 'rover': return <Rover />;
     case 'pet': return <Pet />;
+    case 'writer': return <WritingArm />;
+    case 'wheel': return <HamsterWheel />;
+    case 'treatball': return <TreatBall />;
+    case 'boat': return <Boat />;
+    case 'catapult': return <Catapult />;
+    case 'spinner': return <Spinner />;
+    case 'marble': return <Marble />;
     default: return <DroneScene id={id} />;
   }
 }
 
 // camera per demo (with follow, `at` is the aim when the model is at the origin): view direction, centre and half-size of the box the model sweeps through its motion (CameraRig fits it to the
 // tile); ground = radius of the soft floor disc (0: none)
-type View = { dir: [number, number, number]; at: [number, number, number]; half: [number, number, number]; ground: number; shadow?: number; follow?: number };
-const VIEW: Record<DemoId, View> = {
+const VIEW: Record<string, View> = {
+  ...WRITER_VIEWS, ...PET_VIEWS, ...WATER_VIEWS, ...TOY_VIEWS,
   quad: { follow: 0.85, dir: [1.75, 1.2, 2.1], at: [0, 0.4, 0], half: [0.68, 0.25, 0.68], ground: 1.0, shadow: 1.6 },
   cinewhoop: { follow: 0.85, dir: [1.7, 1.2, 2.0], at: [0, 0.35, 0], half: [0.5, 0.25, 0.5], ground: 0.9, shadow: 1.6 },
   tri: { follow: 0.85, dir: [1.75, 1.2, 2.1], at: [0, 0.38, 0], half: [0.6, 0.25, 0.6], ground: 1.0, shadow: 1.6 },
@@ -42,8 +57,8 @@ const VIEW: Record<DemoId, View> = {
 };
 
 // run=false: demand loop, so the scene draws once (the still pose) and the GPU idles. Transparent: the tile behind sets light/dark.
-export default function HobbyScene({ id, run }: { id: DemoId; run: boolean }) {
-  const v = VIEW[id];
+export default function HobbyScene({ id, run, bare = false }: { id: DemoId; run: boolean; bare?: boolean }) {
+  const v = bare ? { ...VIEW[id], ground: 0 } : VIEW[id]; // bare: no floor disc or contact shadow (the home hero)
   useEffect(() => disposeMaterials, []);
   return (
     <SafeCanvas frameloop={run ? 'always' : 'demand'} dpr={[1, 1.5]} camera={{ position: v.dir, fov: 38 }}>

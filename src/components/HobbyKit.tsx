@@ -301,3 +301,6 @@ export function legAngles(tx: number, ty: number, L1: number, L2: number, bend: 
   const kx = L1 * Math.sin(th1), ky = -L1 * Math.cos(th1), ths = Math.atan2(tx - kx, -(ty - ky));
   return { hip: th1, knee: ths - th1, ankle: -ths };
 }
+
+/** Camera per demo (see HobbyScene): view direction, aim, half-size of the swept box, floor disc radius, shadow depth, follow factor. */
+export type View = { dir: V3; at: V3; half: V3; ground: number; shadow?: number; follow?: number };

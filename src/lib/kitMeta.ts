@@ -1,5 +1,7 @@
 // Light copy of what a /shop kit card shows (no geometry imports, so /shop's first load stays free of three and the CSG).
 // kits.test.ts checks it against KITS; when a kit changes, that test prints the new value to paste here.
+import { HIDDEN_KITS } from './catalog.ts';
+
 export type KitMeta = {
   id: string; title: string; blurb: string; category: 'drone-rc' | 'robotics' | 'toys-hobby' | 'smart-home'; badge?: string; photo?: string;
   design?: { author: string; licence: string }; products?: string[]; hasAssembly: boolean; assemblyData?: false; parts: { name: string; qty: number }[]; bought: number;
@@ -739,3 +741,6 @@ export const KIT_FEATURED: Record<string, Featured> = {
   'fpv-3in-kit': 'drones', 'whoop-kit': 'drones', 'pocket-drone': 'drones', 'heli-kit': 'drones',
   'rolling-companion-kit': 'robots', 'rover-kit': 'robots', 'robot-dog': 'robots', 'humanoid-biped': 'robots', 'car-robot': 'robots', 'desk-pet': 'robots', 'so101-arm': 'robots', 'stack-chan': 'robots', 'transformer-kit': 'robots',
 };
+
+/** What the public site lists: every kit except the hidden third-party ones (catalog.ts HIDDEN_KITS). */
+export const VISIBLE_KIT_METAS: KitMeta[] = KIT_METAS.filter((k) => !HIDDEN_KITS.has(k.id));

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import PageShell from '@/components/PageShell';
 import MotorShelf from '@/components/MotorShelf';
 import ShopCatalogs from '@/components/ShopCatalogs';
+import ShopDemos from '@/components/ShopDemos';
 import KitCompare from '@/components/product/KitCompare';
 import { ProductGrid } from '@/components/product/ProductCard';
 import { ChipLinks, SectionHead } from '@/components/ui/kit';
@@ -15,6 +16,7 @@ export default function ShopPage() {
   const chips = [
     { href: '#kits', label: 'Kits', count: kits.length },
     { href: '#configurable', label: 'Configurable parts', count: templates.length },
+    { href: '#shop-demos', label: 'Demos' },
     { href: '#ready', label: 'Ready-made parts', count: items.length },
     { href: '#parts-h', label: 'Electronics' },
     { href: '#supplies', label: 'Materials' },
@@ -33,6 +35,7 @@ export default function ShopPage() {
           <SectionHead id="configurable-h" eyebrow="Configurable parts" icon="ruler" title="Parts sized to your measurements" lead="Change the size, see the price move, then request a quote." />
           <ProductGrid items={templates} />
         </section>
+        <ShopDemos />
         {items.length > 0 && (
           <section id="ready" aria-labelledby="ready-h" className="scroll-mt-24 space-y-6">
             <SectionHead id="ready-h" eyebrow="Ready-made parts" icon="tag" title="Ready-made designs" lead="Fixed designs at a fixed price per piece." />

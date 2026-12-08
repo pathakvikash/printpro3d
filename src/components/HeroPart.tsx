@@ -55,7 +55,7 @@ export default function HeroPart() {
         </svg>
         {ready && (
           <div className={`absolute inset-y-0 right-0 w-[58%] transition-opacity duration-1000 ${shown ? 'opacity-100' : 'opacity-0'}`}>
-            <HobbyScene id="quad" run={!reduce && visible && !hidden} />
+            <HobbyScene id="quad" bare run={!reduce && visible && !hidden} />
           </div>
         )}
       </div>

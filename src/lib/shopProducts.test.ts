@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CATALOG, SHOP_CATEGORIES, shopCat, shopVisible } from './catalog.ts';
+import { CATALOG, HIDDEN_KITS, SHOP_CATEGORIES, shopCat, shopVisible } from './catalog.ts';
 import { TEMPLATES } from './templateDefs.ts';
 import { KITS } from './kits.ts';
 import { PRODUCTS, productById } from './shopProducts.ts';
@@ -26,13 +26,17 @@ test('unrelated household items are hidden from the shop but still in the catalo
 test('every shop category has at least one item', () => {
   for (const c of SHOP_CATEGORIES) assert.ok(shopVisible([...CATALOG, ...TEMPLATES, ...KITS]).some((x) => shopCat(x.id) === c.id), c.id);
 });
-test('the shop lists 9 new parts and 15 kits per their categories (counts)', () => {
+test('the shop lists the new parts and the kits per their categories (counts)', () => {
   const count = (c: string) => shopVisible(TEMPLATES).filter((t) => shopCat(t.id) === c).length;
-  assert.equal(shopVisible(TEMPLATES).length, 21); // 7 older shop templates + 9 new + the 3 inch frame + the spring leg mount
+  assert.equal(shopVisible(TEMPLATES).length, 31); // 21 earlier + hand, writing arm, 3 pets, 2 boats, 3 toys (catapult, gear spinner, marble run)
   assert.equal(count('drone-rc'), 10);
-  assert.equal(count('robotics'), 10);
+  assert.equal(count('robotics'), 12);
+  assert.equal(count('pets'), 3);
+  assert.equal(count('boats'), 2);
+  assert.equal(count('toys-hobby'), 3);
   assert.equal(count('accessories'), 1);
-  assert.deepEqual(KITS.map((k) => shopCat(k.id)), ['drone-rc', 'robotics', 'drone-rc', 'drone-rc', 'toys-hobby', 'robotics', 'smart-home', 'drone-rc', 'robotics', 'robotics', 'robotics', 'drone-rc', 'robotics', 'drone-rc', 'robotics', 'toys-hobby']);
+  assert.deepEqual(KITS.map((k) => shopCat(k.id)), ['drone-rc', 'robotics', 'drone-rc', 'drone-rc', 'toys-hobby', 'robotics', 'smart-home', null, null, null, null, null, null, null, null, null]); // the 9 third-party kits are hidden (HIDDEN_KITS)
+  assert.deepEqual(KITS.filter((k) => k.credit).map((k) => k.id).sort(), [...HIDDEN_KITS].sort()); // every credited kit is hidden, and only those
   for (const id of ['gps-antenna-mount', 'landing-gear', 'prop-guard', 'rc-bumper', 'battery-tray', 'servo-bracket', 'robot-chassis', 'robot-gripper', 'wheel-hub']) assert.ok(shopCat(id), id);
 });
 

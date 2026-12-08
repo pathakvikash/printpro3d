@@ -42,6 +42,8 @@ export const SHOP_CATEGORIES = [
   { id: 'drone-rc', label: 'Drone & RC' },
   { id: 'robotics', label: 'Robotics' },
   { id: 'toys-hobby', label: 'Toys & Hobby' },
+  { id: 'pets', label: 'Pets' },
+  { id: 'boats', label: 'Boats' },
   { id: 'smart-home', label: 'Smart Home & Decor' },
   { id: 'accessories', label: 'Accessories' },
 ] as const;
@@ -55,8 +57,15 @@ const SHOP_CAT: Record<string, ShopCategory> = {
   'spinner-toy': 'toys-hobby', pawn: 'toys-hobby',
   'grid-bin': 'accessories',
   'multirotor-frame': 'drone-rc', 'sensor-mount': 'robotics', 'robot-finger': 'robotics',
+  'robot-hand': 'robotics', 'writing-arm': 'robotics',
+  'hamster-house': 'pets', 'treat-ball': 'pets', 'hamster-wheel': 'pets',
+  'rc-boat-hull': 'boats', 'paddle-boat': 'boats',
+  'desk-catapult': 'toys-hobby', 'gear-spinner': 'toys-hobby', 'marble-run': 'toys-hobby',
 };
-export const shopCat = (id: string): ShopCategory | null => SHOP_CAT[id] ?? null;
+/** Kits whose printed designs come from other projects. Hidden from the whole public site (shop, /drones, /robotics, product pages, sitemap)
+ * until we have our own version of each: delete the id here to bring a kit back. Nothing else is removed, so old carts and orders still resolve. */
+export const HIDDEN_KITS: ReadonlySet<string> = new Set(['rc-car', 'desk-pet', 'so101-arm', 'stack-chan', 'open-rc-car', 'robot-dog', 'pocket-drone', 'humanoid-biped', 'car-robot']);
+export const shopCat = (id: string): ShopCategory | null => (HIDDEN_KITS.has(id) ? null : SHOP_CAT[id] ?? null);
 export const shopCatLabel = (id: string) => SHOP_CATEGORIES.find((c) => c.id === id)?.label ?? id;
 const rank = (id: string) => SHOP_CATEGORIES.findIndex((c) => c.id === shopCat(id));
 // shop order: by shop category, then as listed

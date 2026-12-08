@@ -602,6 +602,345 @@ function robotFinger(c: Cfg): Built {
   };
 }
 
+// ---- robot hand set: palm + 4 fingers + thumb, laid flat ----
+function robotHand(c: Cfg): Built {
+  const size = c.size as number, nSeg = Number(c.seg), side = c.thumb === 'left' ? -1 : 1;
+  const fw = Math.round(size * 0.085 * 10) / 10, T = 6, GAP = 6, TP = 10;
+  const fr = nSeg === 3 ? [0.4, 0.34, 0.26] : [0.58, 0.42], tr = [0.58, 0.42];
+  const Lf = size * 0.5, Lt = size * 0.36;
+  const pw = 4 * (fw + 3) + 10, pd = size * 0.4;
+  const cols = [0, 1, 2, 3, 4].map((i) => ({ w: i < 4 ? fw : fw + 2, segs: (i < 4 ? fr : tr).map((f) => f * (i < 4 ? Lf : Lt)) }));
+  const colH = Math.max(Lf + GAP * (nSeg - 1), Lt + GAP);
+  const totalX = cols.reduce((a, k) => a + k.w, 0) + GAP * 4, totalY = pd + 8 + colH;
+  const py = totalY / 2 - pd / 2;
+  const sh: Shape[] = [
+    box([pw, pd, TP], [0, py, TP / 2]),
+    box([23.5, 12.5, TP + 2], [0, py - pd * 0.08, TP / 2], 'hole'), // SG90-class servo window
+  ];
+  for (let i = 0; i < 4; i++) sh.push(cyl(3.2, (i - 1.5) * (fw + 3), py + pd / 2 - 5, -1, TP + 1, 'hole'));
+  sh.push(cyl(3.2, side * (pw / 2 - 5), py - pd / 2 + 12, -1, TP + 1, 'hole'));
+  let x = -totalX / 2, segCount = 0;
+  for (const k of cols) {
+    const cx = x + k.w / 2;
+    let y = -totalY / 2;
+    for (const L of k.segs) {
+      sh.push(box([k.w, L, T], [cx, y + L / 2, T / 2]));
+      for (const s of [-1, 1]) sh.push(cyl(3.2, cx, y + L / 2 + s * (L / 2 - 4), -1, T + 1, 'hole'));
+      y += L + GAP; segCount++;
+    }
+    const len = y - GAP + totalY / 2;
+    sh.push(box([2.4, len + 2, 3.5], [cx, -totalY / 2 + len / 2, T - 0.75], 'hole')); // tendon channel, open on top
+    x += k.w + GAP;
+  }
+  return {
+    shapes: sh, holes: 6 + 2 * segCount, parts: 1 + segCount,
+    description: `A hand about ${r1(size)} mm long as flat printed parts: a ${r1(pw)} × ${r1(pd)} × ${TP} mm palm with a 23.5 × 12.5 mm servo window (SG90 class, typical: measure yours), 4 finger pin holes and a thumb pin hole on the ${side < 0 ? 'left' : 'right'} edge, then 4 fingers of ${nSeg} link bars and a thumb of 2 link bars (${segCount} bars, ${r1(fw)} mm wide, ${T} mm thick), each with two 3.2 mm pin holes and a 2.4 mm tendon channel along the top for fishing line. All four fingers are the same length. Pins, tendon line, servos and controller are not included; test one finger first.`,
+  };
+}
+
+// ---- desktop pen-writing arm ----
+function writingArm(c: Cfg): Built {
+  const reach = c.reach as number, pen = Number(c.pen), lift = !!c.lift;
+  const L1 = reach * 0.55, L2 = reach - L1, B = 20, T = 6, G = 8, bore = pen + 0.4, OD = pen + 12.4;
+  const baseD = 60, rowsY = B + G + OD + G + baseD;
+  const y3 = -rowsY / 2 + baseD / 2, y2 = -rowsY / 2 + baseD + G + OD / 2, y1 = rowsY / 2 - B / 2;
+  const rowW = 84 + (lift ? G + 40 : 0);
+  const bx = lift ? -rowW / 2 + 42 : 0;
+  const sh: Shape[] = [
+    box([84, baseD, T], [bx, y3, T / 2]),
+    box([23.5, 12.5, T + 2], [bx, y3, T / 2], 'hole'),
+    // link 1: shoulder pivot at one end, elbow servo window at the other
+    box([L1 + 24, B, T], [0, y1, T / 2]),
+    cyl(4, -L1 / 2, y1, -1, T + 1, 'hole'),
+    box([23.5, 12.5, T + 2], [L1 / 2 - 4, y1, T / 2], 'hole'),
+    // link 2: elbow pivot, pen clamp ring at the far end
+    box([L2 + 12, B, T], [-6, y2, T / 2]),
+    cyl(4, -L2 / 2, y2, -1, T + 1, 'hole'),
+    cyl(OD, L2 / 2, y2, 0, 14),
+    cyl(bore, L2 / 2, y2, -1, 15, 'hole'),
+  ];
+  for (const sx of [-36, 36]) for (const sy of [-24, 24]) sh.push(cyl(3.4, bx + sx, y3 + sy, -1, T + 1, 'hole'));
+  let holes = 5 + 2 + 2;
+  if (lift) {
+    const lx = bx + 42 + G + 20;
+    sh.push(box([40, 26, 5], [lx, y3, 2.5]), box([23.5, 12.5, 7], [lx, y3, 2.5], 'hole'));
+    for (const s of [-16, 16]) sh.push(cyl(3.4, lx + s, y3, -1, 6, 'hole'));
+    holes += 3;
+  }
+  return {
+    shapes: sh, holes, parts: 3 + (lift ? 1 : 0),
+    description: `A 2-link pen arm with ${r1(reach)} mm of reach (links ${r1(L1)} and ${r1(L2)} mm between pivots), as flat printed parts: a 84 × ${baseD} mm base with a servo window and 4 M3 table holes, link 1 with a 4 mm pivot hole and an elbow servo window, link 2 with a 4 mm pivot hole and a ${r1(OD)} mm clamp ring bored ${r1(bore)} mm for a ${pen} mm pen${lift ? ', and a pen-lift servo plate with a servo window and 2 M3 holes' : ', with no pen-lift plate'}. Windows are 23.5 × 12.5 mm (SG90 class, typical: check your servos). Servos, pen, screws and controller are not included.`,
+  };
+}
+
+// ---- hamster house ----
+function hamsterHouse(c: Cfg): Built {
+  const L = c.l as number, W = c.w as number, H = c.h as number, dw = c.door as number, vents = !!c.vents;
+  const WALL = 3, FL = 3, by = -(W / 2 + 4), ry = W / 2 + 4, hr = 24;
+  const oval = (l: number, w: number, x: number, y: number, z0: number, z1: number, mode: Shape['mode'] = 'solid') => S('cylinder', [l, w, z1 - z0], [x, y, (z0 + z1) / 2], mode);
+  const lipL = L - 2 * WALL - 0.8, lipW = W - 2 * WALL - 0.8; // the plug lip, 0.4 mm clear of the opening all round
+  // one elliptic cylinder per body: oval plan, no seams between boxes and cylinders for the CSG kernel to trip on
+  const sh: Shape[] = [
+    oval(L, W, 0, by, 0, H),
+    oval(L, W, 0, ry, 0, 4), oval(lipL, lipW, 0, ry, 3, 9), // roof plate and its plug lip
+    oval(L - 2 * WALL, W - 2 * WALL, 0, by, FL, H + 1, 'hole'),
+    oval(lipL - 4, lipW - 4, 0, ry, 4.5, 11.5, 'hole'), // hollows the lip
+    // arched door through the +x end wall: sill 1 mm above the floor
+    box([34, dw - 0.1, hr], [L / 2 - 13, by, 4 + hr / 2], 'hole'),
+    S('cylinder', [dw, dw, 34], [L / 2 - 13, by, 4 + hr], 'hole', [0, 90, 0]),
+  ];
+  let holes = 1, n = 0;
+  if (vents) {
+    n = L >= 130 ? 5 : 3;
+    for (let i = 0; i < n; i++) sh.push(box([3, W + 4, 12], [(i - (n - 1) / 2) * 10, by, H * 0.6], 'hole'));
+    for (const x of [-24, -8, 8, 24]) sh.push(cyl(6, x, ry, -1, 5, 'hole'));
+    holes += 2 * n + 4;
+  }
+  return {
+    shapes: sh, holes, parts: 2,
+    description: `An oval hamster house ${r1(L)} mm long, ${r1(W)} wide and ${r1(H)} high with ${WALL} mm walls, rounded ends and an arched door ${r1(dw)} mm wide with a 1 mm sill. ${vents ? `It has ${2 * n} vent slots (${n} in each long wall) and 4 vent holes in the roof.` : 'It has no vent slots.'} The roof is a separate piece with a ${r1(lipW)} mm plug lip that sits in the opening. PETG suggested. Check for gnawing and replace if chewed. No small detachable parts. Not food-safe or pet-safe rated: no safety claim is made.`,
+  };
+}
+
+// ---- hamster treat ball ----
+function treatBall(c: Cfg): Built {
+  const d = c.d as number, hole = c.hole as number, m = Number(c.vents) / 2;
+  const ro = d / 2, T = 3, ri = ro - T, bx = -(ro + 4), ax = ro + 4;
+  const sh: Shape[] = [];
+  const AY = 0.43; // the lip half sits a hair off the other's centre line: two identical, aligned halves make the CSG kernel fail at small sizes
+  const half = (x: number, z0: number, y: number) => {
+    sh.push(S('sphere', [d, d, d], [x, y, z0]), S('sphere', [2 * ri, 2 * ri, 2 * ri], [x, y, z0], 'hole'),
+      box([d + 4, d + 4, ro + 4], [x, y, z0 - (ro + 4) / 2], 'hole'));
+    for (let k = 0; k < m; k++) sh.push(S('box', [2.5, d + 6, 12 - 0.2 * k], [x, y, z0 + 0.4 * ro + 0.3 * k], 'hole', [0, 0, (k * 180) / m]));
+  };
+  half(bx, 0, 0);
+  sh.push(cyl(2 * (ri + 1.7), bx, 0, -1, 3, 'hole')); // recess that takes the other half's lip
+  half(ax, 3, AY);
+  sh.push(cyl(hole, ax, AY, 3 + ri - 1, 3 + ro + 1, 'hole'));
+  sh.push(late(cyl(2 * (ri + 1.5), ax, AY, 0, 3.6)), late(cyl(2 * (ri + 1.8), ax, AY, 0.5, 1.5)), late(cyl(2 * (ri - 0.1), ax, AY, -1, 3.8, 'hole')));
+  return {
+    shapes: sh, holes: 1 + 4 * m, parts: 2,
+    description: `A hollow treat ball ${r1(d)} mm across with ${T} mm walls, in two halves that press together: one half has a 3 mm lip with a small friction bead, the other a matching recess (test the fit and add a dab of tape if it is loose). Each half has ${2 * m} vent slots, and one half has a ${r1(hole)} mm treat hole the treats drop through. Both halves print dome up on their flat rims. PETG suggested. Check for gnawing and replace if chewed. No small detachable parts. Not food-safe or pet-safe rated: no safety claim is made.`,
+  };
+}
+
+// ---- hamster wheel + stand ----
+function hamsterWheel(c: Cfg): Built {
+  const D = c.d as number, Wd = c.width as number, holesOn = c.base === 'holes';
+  const E = Wd + 22, S0 = Math.max(90, 0.7 * D), axleZ = 8 + D / 2 + 10, Hs = axleZ + 22;
+  const totalY = D + 8 + E, wy = -totalY / 2 + D / 2, sy = totalY / 2 - E / 2;
+  const sh: Shape[] = [
+    cyl(D, 0, wy, 0, Wd), cyl(D - 6, 0, wy, 4, Wd + 1, 'hole'),
+    late(cyl(34, 0, wy, 3, 16)), late(cyl(22.3, 0, wy, -1, 7.3, 'hole')), late(cyl(8.4, 0, wy, 7, 14, 'hole')),
+    box([S0, E, 8], [0, sy, 4]), box([50, 10, Hs - 4], [0, sy - E / 2 + 5, 4 + (Hs - 4) / 2]),
+    hcylY(8.4, 0, sy - E / 2 + 5, axleZ, 14),
+  ];
+  if (holesOn) for (const x of [-(S0 / 2 - 8), S0 / 2 - 8]) sh.push(cyl(4.4, x, sy + E / 2 - 8, -1, 9, 'hole'));
+  return {
+    shapes: sh, holes: 1 + (holesOn ? 2 : 0), parts: 2,
+    description: `A running wheel ${r1(D)} mm across with a solid ${r1(Wd)} mm wide track (a continuous 3 mm wall: no rungs, no gaps) on a 4 mm back disc, open on the other face. The hub has a 22.3 mm seat for a 608 bearing (22 mm outside, 7 mm wide) and a blind 8.4 mm bore for an 8 mm axle; secure the bearing with a dab of glue. The stand is one piece, ${r1(S0)} mm wide, with an 8.4 mm axle hole ${r1(axleZ)} mm above the bed${holesOn ? ' and 2 M4 mounting holes' : ' and a plain base'}. Bearing, axle and fixings are bought separately. At ${r1(D)} mm this suits dwarf hamsters; Syrian hamsters need a much larger wheel (commonly advised about 28 cm or more), which we cannot print on this bed. No safety rating or certification is claimed.`,
+  };
+}
+
+// ---- boats and water toys: a stepped-V open-top hull shell shared by the RC hull and the paddle boat ----
+const HW = 2.6; // hull wall, mm
+type Shell = { x0: number; x1: number; cy: number; bw: number; H: number; f: number[]; stern: boolean; bow: boolean };
+/** Layers widen with height (width f[k] * bw) and all run to the top; the cavity is the same stair inset by HW. A flat transom at x0
+ * when `stern`, a 90 degree pointed plan at x1 when `bow`; a cut end (no stern / no bow) is open. */
+function hullShell(o: Shell): Shape[] {
+  const { x0, x1, cy, bw, H, f } = o, hs = H / f.length, hc = (H - HW) / f.length;
+  const sh: Shape[] = [];
+  f.forEach((fk, k) => {
+    const b = fk * bw, bi = b - 2 * HW, xc = o.bow ? x1 - b / 2 : x1, z0 = k * hs, zc = HW + k * hc;
+    const xa = x0 + HW, xb = o.bow ? xc : x1 - HW; // a cut end keeps a bulkhead wall
+    const xo = x0 + k * 0.04, xe = o.bow ? xc : x1 - k * 0.04; // layers start 0.04 mm apart: no coplanar end faces for the CSG
+    sh.push(box([xe - xo, b, H - z0], [(xo + xe) / 2, cy, (z0 + H) / 2]));
+    sh.push(box([xb - xa, bi, H + 1 - zc], [(xa + xb) / 2, cy, (zc + H + 1) / 2], 'hole'));
+    if (o.bow) {
+      sh.push(S('box', [b / Math.SQRT2 + 0.4, b / Math.SQRT2 + 0.4, H - z0], [xc, cy, (z0 + H) / 2], 'solid', [0, 0, 45]));
+      sh.push(S('box', [bi / Math.SQRT2 + 0.4, bi / Math.SQRT2 + 0.4, H + 1 - zc], [xc, cy, (zc + H + 1) / 2], 'hole', [0, 0, 45]));
+    }
+  });
+  return sh;
+}
+const hcylX = (d: number, x: number, y: number, z: number, len: number) => S('cylinder', [d, d, len], [x, y, z], 'hole', [0, 90, 0]); // hole along X
+
+const BATT: Record<string, [number, number, number, string]> = { s: [50, 25, 12, 'small'], m: [60, 30, 15, 'medium'], l: [75, 35, 20, 'large'] };
+
+function rcBoatHull(c: Cfg): Built {
+  const cat = c.style === 'cat', two = c.split === 'two', beam = c.beam as number;
+  const [bl, bwd, bh, bname] = BATT[c.battery as string];
+  const Ls = 52 + bl; // stern half: motor end plus the battery bay
+  const L = Math.min(two ? Ls + 205 : 190, Math.max(Ls + 45, c.len as number));
+  const H = cat ? 32 : 0.4 * beam + 14 + bh;
+  const f = cat ? [0.7, 1] : [0.42, 0.7, 1];
+  const hw = cat ? 0.25 * beam : beam, c0 = (beam - hw) / 2;
+  const cys = cat ? [-c0, c0] : [0];
+  const xs = -L / 2, xcut = xs + Ls, xb0 = xs + 38, xb1 = xb0 + bl + 1;
+  const halves = two ? [{ x0: xs, x1: xcut, stern: true, bow: false }, { x0: xcut, x1: L / 2, stern: false, bow: true }] : [{ x0: xs, x1: L / 2, stern: true, bow: true }];
+  const parts = halves.map((h) => cys.flatMap((cy) => hullShell({ ...h, cy, bw: hw, H, f })));
+  const A = parts[0], B = parts[1] ?? parts[0];
+  let holes = 0;
+  const hc = (H - HW) / f.length;
+  if (!cat) {
+    const zp = HW + 6, w0 = 0.42 * beam - 2 * HW, xm = xs + HW + 12;
+    A.push(box([HW + 2, 9, 10], [xs + HW / 2, 0, zp + 7], 'hole')); // shaft slot through the transom
+    A.push(late(box([25, w0 + 2, 6.5], [xm, 0, HW - 0.5 + 3.25])));
+    for (const s of [-1, 1]) A.push(late(box([25, 3, 10.5], [xm, s * 7.8, zp - 0.5 + 5.25])));
+    for (const dx of [-7, 7]) A.push(late(cyl(2, xm + dx, 0, zp - 4, zp + 1, 'hole')));
+    const zc1 = HW + hc, zc2 = HW + 2 * hc, zt = zc2 - 1;
+    A.push(late(box([bl + 7, 0.7 * beam - 2 * HW + 2.4, zt - zc1 + 1], [(xb0 + xb1) / 2, 0, (zc1 - 1 + zt) / 2]))); // battery shelf
+    for (const x of [xb0 - 1.2, xb1 + 1.2]) A.push(late(box([2.4, 14, 8.5], [x, 0, zt + 3.75])));
+    A.push(late(box([22.2, 10, 5], [xs - 9.9, 0, H - 5.5]))); // rudder bracket arm
+    A.push(late(cyl(3.2, xs - 15, 0, H - 9, H - 2, 'hole')));
+    holes += 3; // shaft slot, rudder pin hole, and the tunnel under the battery shelf (it spans wall to wall)
+  } else {
+    const y0 = c0 - 0.35 * hw + 1.2, y1 = c0 - hw / 2 + 1.2, xbb = L / 2 - hw / 2 - 12;
+    A.push(box([26, 2 * y0, 6], [xs + 16, 0, 6])); // low aft cross-beam under the motor
+    B.push(box([10, 2 * y0, 6], [xbb, 0, 6]));
+    A.push(box([bl + 7, 2 * y1, 7.5], [(xb0 + xb1) / 2, 0, H - 2.25])); // deck plate that carries the battery
+    for (const x of [xb0 - 1.2, xb1 + 1.2]) A.push(late(box([2.4, 14, 7.5], [x, 0, H + 4.75])));
+    for (const s of [-1, 1]) A.push(late(box([24, 3, 9.5], [xs + 15.5, s * 7.8, 13.25])));
+    for (const dx of [-7, 7]) A.push(late(cyl(2, xs + 15.5 + dx, 0, 5, 10, 'hole')));
+    A.push(late(box([26, 10, 4], [xs - 5, 0, 6])));
+    A.push(late(cyl(3.2, xs - 12, 0, 2, 10, 'hole')));
+    holes += 1 + (two ? 1 : 2); // the arm's pin hole, plus one window per extra cross-link
+  }
+  if (two) {
+    // each half ends in a 2.6 mm bulkhead; M3 clearance holes through it, two per hull on the outer side
+    const wt = hw / 2 - HW;
+    for (const cy of cys) {
+      for (const s of cat ? [Math.sign(cy)] : [-1, 1]) {
+        for (const [arr, xt] of [[A, xcut - HW / 2], [B, xcut + HW / 2]] as const) {
+          arr.push(late(hcylX(3.4, xt, cy + s * (wt - 4), H - 8, 6)));
+          holes++;
+        }
+      }
+    }
+  }
+  let shapes: Shape[] = A;
+  if (two) {
+    const y0 = beam / 2 + 4.5;
+    shapes = [...shift(A, 0, y0), ...shift(B, xs - 21 - xcut, -y0)];
+  }
+  const nl = L === c.len ? '' : ` The length was set to ${r1(L)} mm: ${two ? 'the most that keeps each half on the bed' : 'the most that fits one piece on the bed (choose two halves for longer)'} or the least that fits the ${bname} battery bay.`;
+  return {
+    shapes, holes, parts: two ? 2 : 1,
+    description: `${cat ? `A catamaran: two slim ${r1(hw)} mm hulls joined by a deck plate, a low aft cross-beam and a bow beam, with an open tunnel between them` : 'A deep-V (stepped) hull'}, ${r1(L)} mm long, ${r1(beam)} mm wide and ${r1(H)} mm high, with ${HW} mm walls and an open top. Motor cradle near the stern for an N20 / 370 class motor (two rails and 2 pilot holes, typical sizes: check yours${cat ? '' : '; a slot through the transom lets the shaft out'}). Rudder bracket at the stern with a 3.2 mm pin hole. Battery bay for a ${bname} pack (about ${bl} × ${bwd} × ${bh} mm, typical: measure yours) with end stops. ${two ? `Two halves (stern and bow) split at ${r1(Ls)} mm from the stern, each ending in a 2.6 mm bulkhead with 2 M3 clearance holes (3.4 mm) per hull; the halves print side by side and bolt together.` : 'One piece.'} Motor, prop, ESC, servo and battery are not included.${nl}`,
+  };
+}
+
+function paddleBoat(c: Cfg): Built {
+  const len = c.len as number, np = Number(c.paddles);
+  const W = 0.42 * len, H = 0.3 * len, R = 24, Wp = Math.round(0.5 * W), x0 = -len / 2, zA = 0.55 * H + 0.13;
+  const sh: Shape[] = hullShell({ x0, x1: len / 2, cy: 0, bw: W, H, f: [0.75, 1], stern: true, bow: true });
+  for (const s of [-1, 1]) sh.push(late(box([28, 4, 16], [x0 - 12.5, s * (Wp / 2 + 3), zA]))); // stern arms that hold the axle
+  sh.push(late(S('cylinder', [3.4, 3.4, Wp + 14], [x0 - 20, 0, zA], 'hole', [90, 0, 0])));
+  for (const s of [-1, 1]) {
+    sh.push(late(cyl(4, x0 + 30, s * 6, HW - 0.5, zA + 2))); // rubber band hook post with a head
+    sh.push(late(cyl(7, x0 + 30, s * 6, zA + 1, zA + 3.5)));
+  }
+  const yw = W / 2 + R + 6;
+  sh.push(cyl(12, 0, yw, 0, Wp), cyl(3.4, 0, yw, -1, Wp + 1, 'hole'));
+  for (let i = 0; i < np; i++) {
+    const a = (360 / np) * i, r = (a * Math.PI) / 180;
+    sh.push(rotZ([21, 2.4, Wp - 2], [13.5 * Math.cos(r), yw + 13.5 * Math.sin(r), Wp / 2], a));
+  }
+  return {
+    shapes: sh, holes: 3, parts: 2,
+    description: `A floating hull ${r1(len)} mm long, ${r1(W)} mm wide and ${r1(H)} mm high (open top, ${HW} mm walls) with two stern arms ${Wp + 2} mm apart, each with a 3.4 mm axle bore, and two rubber band hook posts inside. The paddle wheel is a separate flat piece: ${np} paddles, ${R * 2} mm across, ${Wp} mm wide, 3.4 mm axle hole. Rubber band and axle (a 3 mm rod or wooden skewer) are not included. Small parts: not a toy for under 3s.`,
+  };
+}
+
+function deskCatapult(c: Cfg): Built {
+  const A = c.arm as number, Wb = c.w as number;
+  const Lb = 40 + 0.5 * A, Hup = 40 + 0.25 * A, G = 11.6, ut = 5, zp = Hup - 7, ya = -(Wb / 2 + 18);
+  const sh: Shape[] = [box([Lb, Wb, 6], [0, 0, 3])];
+  for (const s of [-1, 1]) sh.push(box([14, ut, Hup - 5.5], [0, s * (G / 2 + ut / 2), (5.5 + Hup) / 2]));
+  sh.push(S('cylinder', [3.2, 3.2, G + 2 * ut + 2], [0, 0, zp], 'hole', [90, 0, 0]));
+  sh.push(box([5, G + 2 * ut - 2, 6], [6.5, 0, 15])); // stop bar between the uprights
+  const yp = Math.max(15, Wb / 2 - 16); // posts sit well off the base's corner-to-corner diagonal: on it the CSG leaves an open edge
+  for (const s of [-1, 1]) sh.push(late(cyl(4, -Lb / 2 + 8, s * yp, 5.2, 16)), late(cyl(7, -Lb / 2 + 8, s * yp, 14, 16.5)));
+  sh.push(box([A, 10, 6], [0, ya, 3]), cyl(24, A / 2 - 6, ya, 0, 10), cyl(18, A / 2 - 6, ya, 3, 11, 'hole'));
+  sh.push(cyl(3.2, -0.2 * A, ya, -1, 7, 'hole'), cyl(5, -A / 2 + 6, ya, 5.5, 14));
+  return {
+    shapes: sh, holes: 4, parts: 2,
+    description: `A desk catapult: a ${r1(Lb)} × ${r1(Wb)} mm base with two ${r1(Hup)} mm uprights (3.2 mm pivot holes), a stop bar and two rubber band hook posts, plus a separate ${r1(A)} mm throwing arm with an 18 mm cup, a 3.2 mm pivot hole and a hook post. Rubber band and a 3 mm pin or bolt are not included. Soft foam or paper balls only; aim away from faces. No safety certification is claimed.`,
+  };
+}
+
+function gearSpinner(c: Cfg): Built {
+  const d = c.d as number, N = Number(c.teeth), t = c.thick as number, weights = !!c.weights, two = c.second === 'yes';
+  const Rp = d / 2 / (1 + 1.1 / N), th = (2.2 * Rp) / N, Rr = Rp - th / 2, tw = (0.8 * Math.PI * Rp) / N, Rl = (Rr + 11.55) / 2;
+  const gear = (x: number): Shape[] => {
+    const sh: Shape[] = [cyl(2 * Rr, x, 0, 0, t)];
+    for (let i = 0; i < N; i++) {
+      const a = (360 / N) * i, r = (a * Math.PI) / 180, m = Rr - 1 + (th + 1) / 2;
+      sh.push(rotZ([th + 1, tw, t], [x + m * Math.cos(r), m * Math.sin(r), t / 2], a));
+    }
+    return sh;
+  };
+  const xA = two ? -(d / 2 + 3) : 0;
+  const sh = gear(xA);
+  sh.push(cyl(22.3, xA, 0, t - 7, t + 1, 'hole'), cyl(14, xA, 0, -1, t + 1, 'hole'));
+  for (const a of [90, 210, 330]) {
+    const r = (a * Math.PI) / 180;
+    if (weights) sh.push(cyl(22.3, xA + Rl * Math.cos(r), Rl * Math.sin(r), t - 7, t + 1, 'hole'));
+  }
+  for (const a of [30, 150, 270]) {
+    const r = (a * Math.PI) / 180;
+    sh.push(cyl(14, xA + Rl * Math.cos(r), Rl * Math.sin(r), -1, t + 1, 'hole'));
+  }
+  if (two) sh.push(...gear(d / 2 + 3), cyl(8.2, d / 2 + 3, 0, -1, t + 1, 'hole'));
+  return {
+    shapes: sh, holes: 4 + (two ? 1 : 0), parts: two ? 2 : 1,
+    description: `A gear fidget spinner ${r1(d)} mm across and ${r1(t)} mm thick with ${N} spur teeth (pitch circle ${r1(2 * Rp)} mm), a 22.3 mm × 7 mm seat for a 608 bearing at the centre${weights ? ', three more 22.3 mm × 7 mm pockets in the lobes for 608 bearings as weights' : ''} and three 14 mm lightening holes. ${two ? `A second ${N}-tooth gear with a 8.2 mm bore prints beside it; they mesh at a centre distance of ${r1(2 * Rp)} mm.` : 'No second gear.'} 608 bearings are bought parts, not included. Check meshing and fit with a test print; no balance claim is made.`,
+  };
+}
+
+function marbleRun(c: Cfg): Built {
+  const L = c.len as number, s = c.slope as number, m = Number(c.marble), zig = c.style === 'zigzag';
+  const cw = m + 3, rt = 3.2, rh = 0.7 * m, ft = 2.4, W = cw + 2 * rt, tn = Math.tan((s * Math.PI) / 180), cs = Math.cos((s * Math.PI) / 180);
+  const ZL = 18, OFF = 11; // low-end floor height; connector axis sits OFF below the floor
+  const sh: Shape[] = [];
+  /** one sloped row from xa to xb at lateral y; dir +1 runs down towards +x. zl = floor height at its low end. */
+  const ramp = (xa: number, xb: number, y: number, dir: number, zl: number) => {
+    const span = xb - xa, xm = (xa + xb) / 2, low = dir > 0 ? xb : xa, zc = (x: number) => zl + dir * (low - x) * tn, ang = dir * s, sa = Math.sin((ang * Math.PI) / 180), ca = Math.cos((ang * Math.PI) / 180);
+    sh.push(S('box', [span / cs, W - 0.8, ft], [xm, y, zc(xm)], 'solid', [0, ang, 0]));
+    const lz = ft / 2 + rh / 2 - 0.25;
+    for (const k of [-1, 1]) sh.push(S('box', [span / cs, rt, rh + 0.5], [xm + lz * sa, y + k * (cw / 2 + rt / 2), zc(xm) + lz * ca], 'solid', [0, ang, 0]));
+    const pil = (xc: number, h: number) => sh.push(box([2 * h, W - 4, zc(xc) - h * tn], [xc, y, (zc(xc) - h * tn) / 2]));
+    pil(xa + 7, 7); pil(xb - 7, 7);
+    if (span > 120) pil(xm, 3);
+    return { zHigh: zc(dir > 0 ? xa : xb), zc };
+  };
+  const connectors = (xHigh: number, y: number, zHigh: number, xLow: number, dirLow: number) => {
+    sh.push(S('cylinder', [6.6, 6.6, 11], [xHigh + (dirLow > 0 ? 4.5 : -4.5), y, zHigh - OFF], 'hole', [0, 90, 0]));
+    sh.push(S('cylinder', [6, 6, 11], [xLow + dirLow * 4.5, y, ZL - OFF], 'solid', [0, 90, 0]));
+  };
+  let drop: number;
+  if (!zig) {
+    const r = ramp(-L / 2, L / 2, 0, 1, ZL);
+    connectors(-L / 2, 0, r.zHigh, L / 2, 1);
+    drop = r.zHigh - ZL;
+  } else {
+    const Yr = (W + 8) / 2, xa = -L / 2, xb = L / 2 - 14, span = xb - xa, Z1 = ZL + span * tn;
+    const r1_ = ramp(xa, xb, Yr, 1, Z1), r2 = ramp(xa, xb, -Yr, -1, ZL);
+    sh.push(box([14, 2 * Yr + W - 0.8, ft], [xb + 6, 0, Z1])); // flat turn plate between the two rows
+    sh.push(box([14, 2 * Yr + W - 6, Z1], [xb + 6, 0, Z1 / 2]));
+    sh.push(box([rt, 2 * Yr + W - 0.8, rh + 0.5], [xb + 13 - rt / 2, 0, Z1 + ft / 2 + rh / 2 - 0.25]));
+    for (const k of [-1, 1]) sh.push(box([14, rt, rh + 0.5], [xb + 6, k * (Yr + cw / 2 + rt / 2), Z1 + ft / 2 + rh / 2 - 0.25]));
+    sh.push(S('cylinder', [6.6, 6.6, 11], [xa + 4.5, Yr, r1_.zHigh - OFF], 'hole', [0, 90, 0]));
+    sh.push(S('cylinder', [6, 6, 11], [xa - 4.5, -Yr, ZL - OFF], 'solid', [0, 90, 0]));
+    void r2;
+    drop = r1_.zHigh - ZL;
+  }
+  return {
+    shapes: sh, holes: zig ? 1 : 0, parts: 1, // the zigzag turn plate closes a loop under the end of each row
+    description: `A ${zig ? 'zigzag (two rows joined by a turn plate)' : 'straight'} marble run piece ${r1(L)} mm long with a ${s} degree slope, side rails and a ${r1(cw)} mm channel for a ${m} mm marble (typical size). Total height drop from inlet to outlet: ${r1(drop)} mm. A 6 mm connector peg and a 6.6 mm socket let pieces chain${zig ? ' (the outlet is on the same end as the inlet, one row over: turn the next piece round)' : ''}; clearance is typical, test-print first. Marbles are not included and are a choking hazard for small children. No certification is claimed.`,
+  };
+}
+
 const BUILDERS: Record<string, (c: Cfg) => Built> = {
   'enclosure-box': enclosureBox,
   'board-case': boardCase,
@@ -627,6 +966,16 @@ const BUILDERS: Record<string, (c: Cfg) => Built> = {
   'multirotor-frame': multirotorFrame,
   'sensor-mount': sensorMount,
   'robot-finger': robotFinger,
+  'rc-boat-hull': rcBoatHull,
+  'paddle-boat': paddleBoat,
+  'desk-catapult': deskCatapult,
+  'gear-spinner': gearSpinner,
+  'marble-run': marbleRun,
+  'robot-hand': robotHand,
+  'writing-arm': writingArm,
+  'hamster-house': hamsterHouse,
+  'treat-ball': treatBall,
+  'hamster-wheel': hamsterWheel,
 };
 
 /** The shapes and the facts for one config. cfg must already be normalised (normalizeCfg). */

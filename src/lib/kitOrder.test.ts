@@ -9,7 +9,7 @@ import { priceKit, priceTpl } from './orderPricing.ts';
 import { defaultCfg, templateById } from './templateDefs.ts';
 import { partById } from './parts.ts';
 import { meshStats, quote } from './quote.ts';
-import { shopCat } from './catalog.ts';
+import { HIDDEN_KITS, shopCat } from './catalog.ts';
 import { readFile } from 'node:fs/promises';
 
 const NEW = ['whoop-kit', 'heli-kit', 'transformer-kit', 'rolling-companion-kit', 'led-decor-kit', 'rc-car', 'desk-pet', 'so101-arm', 'stack-chan', 'open-rc-car', 'robot-dog', 'pocket-drone', 'humanoid-biped', 'car-robot'];
@@ -18,7 +18,7 @@ const read = async (f: string) => { const b = await readFile(`public${f}`); retu
 
 test('all sixteen kits are listed, each in a shop category, with unique ids', () => {
   assert.deepEqual(KITS.map((k) => k.id).sort(), ['car-robot', 'desk-pet', 'fpv-3in-kit', 'heli-kit', 'humanoid-biped', 'led-decor-kit', 'open-rc-car', 'pocket-drone', 'rc-car', 'robot-dog', 'rolling-companion-kit', 'rover-kit', 'so101-arm', 'stack-chan', 'transformer-kit', 'whoop-kit']);
-  for (const k of KITS) assert.equal(shopCat(k.id), k.category, k.id);
+  for (const k of KITS) assert.equal(shopCat(k.id), HIDDEN_KITS.has(k.id) ? null : k.category, k.id); // third-party kits are hidden (catalog.ts HIDDEN_KITS)
   assert.equal(shopCat('led-decor-kit'), 'smart-home');
   assert.equal(kitById('transformer-kit')!.badge, 'Beta');
   assert.equal(kitById('led-decor-kit')!.variants!.length, 3);
