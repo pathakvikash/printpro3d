@@ -14,3 +14,6 @@ export const claim = (t: TemplateDef, cfg: Cfg) => {
   assert.ok(stats, `${t.id} mesh is closed`);
   return { b, mesh, stats };
 };
+
+/** The ten templates added with the pets, boats and toys work: the CSG-heavy ones, swept in full. The older ones are swept more lightly to keep `npm test` short. */
+export const NEW_TEMPLATES = ['robot-hand', 'writing-arm', 'hamster-house', 'treat-ball', 'hamster-wheel', 'rc-boat-hull', 'paddle-boat', 'desk-catapult', 'gear-spinner', 'marble-run'];
